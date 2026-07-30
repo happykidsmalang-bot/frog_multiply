@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Froggy Jump - Media Pembelajaran Interaktif</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter & Fredoka for playful typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        game: ['Fredoka', 'cursive']
+                    },
+                    colors: {
+                        pond: {
+                            100: '#E0F7FA',
+                            400: '#26C6DA',
+                            600: '#00838F',
+                            800: '#004D40',
+                            900: '#00251A'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Fredoka', cursive, 'Inter', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            overflow: hidden;
+            background: #00251A;
+        }
+
+        /* Floating motion for lily pads */
+        @keyframes floatPad {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1deg); }
+        }
+
+        .animate-float {
+            animation: floatPad 3s ease-in-out infinite;
+        }
+
+        /* Jump trajectory animation */
+        @keyframes frogJump {
+            0% { transform: scale(1) translateY(0); }
+            40% { transform: scale(1.2, 0.8) translateY(-60px); }
+            70% { transform: scale(0.9, 1.1) translateY(-20px); }
+            100% { transform: scale(1) translateY(0); }
+        }
+
+        .animate-jump {
+            animation: frogJump 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        /* Sinking animation into water */
+        @keyframes frogSink {
+            0% { transform: scale(1) translateY(0); opacity: 1; }
+            50% { transform: scale(0.8) translateY(30px); opacity: 0.8; }
+            100% { transform: scale(0.2) translateY(70px); opacity: 0; }
+        }
+
+        .animate-sink {
+            animation: frogSink 0.8s forwards ease-in;
+        }
+
+        /* Water ripple effect */
+        @keyframes ripple {
+            0% { transform: scale(0.2); opacity: 0.9; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        .ripple-effect {
+            position: absolute;
+            border: 3px solid rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            animation: ripple 0.8s ease-out forwards;
+            pointer-events: none;
+        }
+
+        /* Water splash particle */
+        @keyframes splashParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+
+        .splash-dot {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #E0F7FA;
+            border-radius: 50%;
+            animation: splashParticle 0.6s ease-out forwards;
+        }
+
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between text-slate-800 relative select-none">
+
+    <canvas id="bgCanvas" class="absolute inset-0 w-full h-full z-0 pointer-events-none"></canvas>
+
+    <header class="relative z-20 bg-emerald-950/80 backdrop-blur-md text-white border-b border-emerald-500/30 px-3 py-2 flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-2">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-green-400 flex items-center justify-center text-xl shadow-md border border-white/20">
+                🐸
+            </div>
+            <div>
+                <h1 class="font-game text-lg sm:text-xl font-bold tracking-wide text-emerald-300 flex items-center gap-2">
+                    FROGGY JUMP <span class="text-xs font-normal bg-emerald-800/80 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-600/40 hidden sm:inline">Edukasi Interaktif</span>
+                </h1>
+                <p id="currentTopicLabel" class="text-xs text-emerald-200/80 font-sans truncate max-w-[180px] sm:max-w-xs">Materi: Tata Surya & IPA</p>
+            </div>
+        </div>
+
+        <!-- Middle Quick Selector (Solo/Duel/Squad) -->
+        <div class="hidden md:flex items-center bg-emerald-900/60 p-1 rounded-xl border border-emerald-700/50 text-xs font-medium">
+            <button onclick="setGameMode(1)" id="modeBtn1" class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 font-bold shadow">
+                <i class="fa-solid font-bold fa-user"></i> Solo (1P)
+            </button>
+            <button onclick="setGameMode(2)" id="modeBtn2" class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-emerald-200 hover:text-white">
+                <i class="fa-solid fa-user-friends"></i> Duel (2P)
+            </button>
+            <button onclick="setGameMode(4)" id="modeBtn4" class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-emerald-200 hover:text-white">
+                <i class="fa-solid fa-users"></i> Squad (4P)
+            </button>
+        </div>
+
+        <!-- Controls (AI Generator, Audio, Rain, Settings, Fullscreen) -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button onclick="openAiGeneratorModal()" title="Generator Soal AI Gemini" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white border border-purple-400/40 flex items-center justify-center transition active:scale-95 shadow-md group relative">
+                <i class="fa-solid fa-wand-magic-sparkles text-sm sm:text-base animate-pulse"></i>
+            </button>
+            <button onclick="toggleAudio()" id="audioToggleBtn" title="Sound Effects & BGM" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-800/60 hover:bg-emerald-700 border border-emerald-600/40 text-emerald-200 flex items-center justify-center transition active:scale-95">
+                <i class="fa-solid fa-volume-high text-sm sm:text-base"></i>
+            </button>
+            <button onclick="toggleRainEffect()" id="rainToggleBtn" title="Efek Hujan/Air" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-800/60 hover:bg-emerald-700 border border-emerald-600/40 text-emerald-200 flex items-center justify-center transition active:scale-95">
+                <i class="fa-solid fa-cloud-rain text-sm sm:text-base"></i>
+            </button>
+            <button onclick="openConfigModal()" title="Pengaturan & Materi Soal" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border border-amber-400/40 flex items-center justify-center transition active:scale-95 shadow-md">
+                <i class="fa-solid fa-gear text-sm sm:text-base"></i>
+            </button>
+            <button onclick="toggleFullScreen()" title="Layar Penuh" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-800/60 hover:bg-emerald-700 border border-emerald-600/40 text-emerald-200 flex items-center justify-center transition active:scale-95">
+                <i class="fa-solid fa-expand text-sm sm:text-base"></i>
+            </button>
+        </div>
+    </header>
+
+    <main id="gameContainer" class="relative z-10 flex-1 w-full h-full flex flex-row overflow-hidden p-2 sm:p-4 gap-2 sm:gap-4 justify-center items-stretch">
+        <!-- Dynamic Player Lanes generated via JavaScript -->
+    </main>
+
+    <!-- CONFIG / SETUP MODAL -->
+    <div id="configModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="bg-slate-900 border border-emerald-500/30 text-white w-full max-w-2xl rounded-2xl shadow-2xl p-5 sm:p-6 max-h-[90vh] flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-4">
+                    <h2 class="text-xl sm:text-2xl font-bold font-game text-emerald-400 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders"></i> Pengaturan Game & Materi
+                    </h2>
+                    <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white p-1 text-lg">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-4 overflow-y-auto max-h-[55vh] pr-1">
+                    <!-- Mode Selector for Mobile -->
+                    <div class="block md:hidden">
+                        <label class="block text-sm font-medium text-emerald-300 mb-2">Mode Permainan</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setGameMode(1)" id="mobModeBtn1" class="py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">1 Player</button>
+                            <button onclick="setGameMode(2)" id="mobModeBtn2" class="py-2 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">2 Players</button>
+                            <button onclick="setGameMode(4)" id="mobModeBtn4" class="py-2 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">4 Players</button>
+                        </div>
+                    </div>
+
+                    <!-- Preset Topics -->
+                    <div>
+                        <label class="block text-sm font-medium text-emerald-300 mb-2">Pilih Bank Soal Presets</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <button onclick="loadPresetTopic('tata_surya')" class="p-3 text-left rounded-xl border border-slate-700 bg-slate-800/80 hover:border-emerald-500 hover:bg-slate-800 transition">
+                                <div class="font-bold text-emerald-300 text-sm">🌌 Tata Surya</div>
+                                <div class="text-xs text-slate-400">Kelas 6-7 SMP</div>
+                            </button>
+                            <button onclick="loadPresetTopic('perkalian')" class="p-3 text-left rounded-xl border border-slate-700 bg-slate-800/80 hover:border-emerald-500 hover:bg-slate-800 transition">
+                                <div class="font-bold text-emerald-300 text-sm">✖️ Perkalian/Pembagian</div>
+                                <div class="text-xs text-slate-400">Kelas 2-4 SD</div>
+                            </button>
+                            <button onclick="loadPresetTopic('makhluk_hidup')" class="p-3 text-left rounded-xl border border-slate-700 bg-slate-800/80 hover:border-emerald-500 hover:bg-slate-800 transition">
+                                <div class="font-bold text-emerald-300 text-sm">🌱 Ciri Makhluk Hidup</div>
+                                <div class="text-xs text-slate-400">Kelas 3-5 SD</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Custom Questions Editor -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-sm font-medium text-emerald-300">Editor Soal Kustom (JSON Format)</label>
+                            <button onclick="resetDefaultQuestions()" class="text-xs text-amber-400 hover:underline">Reset Soal Default</button>
+                        </div>
+                        <textarea id="customQuestionsJson" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 font-mono text-xs text-emerald-200 focus:outline-none focus:border-emerald-500" placeholder='Masukkan data soal dalam format JSON...'></textarea>
+                        <p class="text-[11px] text-slate-400 mt-1">Gunakan format JSON valid dengan opsi 4 pilihan jawaban dan indeks jawaban benar (0-3).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-4 border-t border-slate-800 mt-4">
+                <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold">Batal</button>
+                <button onclick="saveConfigAndRestart()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg">Simpan & Mulai Ulang</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="aiGeneratorModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="bg-slate-900 border border-purple-500/40 text-white w-full max-w-lg rounded-2xl shadow-2xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-4">
+                    <h2 class="text-lg sm:text-xl font-bold font-game text-purple-300 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> Buat Soal Otomatis (Gemini AI)
+                    </h2>
+                    <button onclick="closeAiGeneratorModal()" class="text-slate-400 hover:text-white p-1 text-lg">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs sm:text-sm font-medium text-purple-300 mb-1">Topik / Materi Pembelajaran</label>
+                        <input type="text" id="aiTopicInput" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-purple-100 focus:outline-none focus:border-purple-500" placeholder="Contoh: Daur Air, Bahasa Inggris Hewan, Pahlawan Nasional..." />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 mb-1">Tingkat Kelas</label>
+                            <select id="aiGradeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-purple-100 focus:outline-none focus:border-purple-500">
+                                <option value="SD Kelas 1-3">SD Kelas 1-3</option>
+                                <option value="SD Kelas 4-6" selected>SD Kelas 4-6</option>
+                                <option value="SMP Kelas 7-9">SMP Kelas 7-9</option>
+                                <option value="SMA / Umum">SMA / Umum</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 mb-1">Jumlah Soal</label>
+                            <select id="aiCountSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-purple-100 focus:outline-none focus:border-purple-500">
+                                <option value="5">5 Soal</option>
+                                <option value="8" selected>8 Soal</option>
+                                <option value="10">10 Soal</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="aiGenStatus" class="hidden text-xs text-purple-300 bg-purple-950/60 border border-purple-500/30 p-2.5 rounded-xl text-center"></div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-4 border-t border-slate-800 mt-4">
+                <button onclick="closeAiGeneratorModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold">Batal</button>
+                <button id="btnAiGenerate" onclick="generateAiQuestions()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="aiTutorModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="bg-slate-900 border border-emerald-500/40 text-white w-full max-w-md rounded-2xl shadow-2xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-3">
+                    <h2 id="aiTutorTitle" class="text-base sm:text-lg font-bold font-game text-emerald-400 flex items-center gap-2">
+                        🐸 Katak Guru Menjelaskan
+                    </h2>
+                    <button onclick="closeAiTutorModal()" class="text-slate-400 hover:text-white p-1 text-lg">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="aiTutorContent" class="py-2">
+                    <!-- Dynamic content injected here -->
+                </div>
+            </div>
+            <div class="flex justify-end pt-3 border-t border-slate-800 mt-3">
+                <button onclick="closeAiTutorModal()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Paham, Terima Kasih!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WINNER / GAMEOVER MODAL -->
+    <div id="winnerModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-gradient-to-b from-slate-900 to-emerald-950 border-2 border-amber-400 text-white w-full max-w-md rounded-3xl shadow-2xl p-6 text-center transform scale-90 transition-transform duration-300" id="winnerModalCard">
+            <div class="w-20 h-20 mx-auto mb-3 bg-gradient-to-tr from-amber-400 to-yellow-200 rounded-full flex items-center justify-center text-4xl shadow-xl animate-bounce">
+                🏆
+            </div>
+            <h2 id="winnerTitle" class="text-2xl sm:text-3xl font-bold font-game text-amber-300 mb-1">Pemenang!</h2>
+            <p id="winnerSubtitle" class="text-slate-200 text-sm mb-6">Pemain 1 telah mencapai garis akhir melintasi kolam!</p>
+            
+            <div id="winnerStats" class="bg-slate-800/80 rounded-2xl p-4 mb-6 border border-slate-700 text-sm space-y-2">
+                <!-- Dynamic stats inserted here -->
+            </div>
+
+            <button onclick="restartGame()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-green-400 hover:from-emerald-400 hover:to-green-300 text-slate-950 font-extrabold text-base rounded-2xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-rotate-right"></i> Main Lagi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Default Bank Soal Presets
+        const QUESTION_PRESETS = {
+            tata_surya: {
+                topicName: "Tata Surya & IPA (SMP)",
+                questions: [
+                    { q: "Planet terdekat dari Matahari dalam Tata Surya adalah...", options: ["Venus", "Merkurius", "Mars", "Bumi"], answer: 1 },
+                    { q: "Planet yang dijuluki 'Planet Merah' karena tingginya oksida besi di permukaannya adalah...", options: ["Jupiter", "Saturnus", "Mars", "Neptunus"], answer: 2 },
+                    { q: "Planet terbesar dalam sistem Tata Surya kita adalah...", options: ["Saturnus", "Uranus", "Jupiter", "Neptunus"], answer: 2 },
+                    { q: "Satelit alami yang mengelilingi planet Bumi bernama...", options: ["Titan", "Bulan", "Phobos", "Ganymede"], answer: 1 },
+                    { q: "Pusat dari tata surya kita adalah...", options: ["Bumi", "Matahari", "Jupiter", "Galaksi Bima Sakti"], answer: 1 },
+                    { q: "Planet yang memiliki cincin paling megah dan indah adalah...", options: ["Saturnus", "Uranus", "Mars", "Venus"], answer: 0 },
+                    { q: "Benda langit yang sering disebut bintang jatuh adalah...", options: ["Komet", "Meteoroid yang terbakar", "Asteroid", "Satelit"], answer: 1 },
+                    { q: "Proses perputaran Bumi pada porosnya sendiri disebut...", options: ["Revolusi", "Evolusi", "Rotasi", "Presesi"], answer: 2 }
+                ]
+            },
+            perkalian: {
+                topicName: "Perkalian & Pembagian (SD)",
+                questions: [
+                    { q: "Berapakah hasil dari 7 x 8 ?", options: ["54", "56", "64", "48"], answer: 1 },
+                    { q: "Berapakah hasil dari 9 x 6 ?", options: ["52", "45", "54", "63"], answer: 2 },
+                    { q: "Berapakah hasil pembagian 45 : 5 ?", options: ["8", "9", "7", "6"], answer: 1 },
+                    { q: "Berapakah hasil dari 12 x 4 ?", options: ["48", "44", "36", "52"], answer: 0 },
+                    { q: "Jika Ibu membagi 36 kue ke 4 piring sama rata, isi tiap piring adalah...", options: ["8 kue", "9 kue", "7 kue", "10 kue"], answer: 1 },
+                    { q: "Berapakah hasil dari 8 x 9 ?", options: ["72", "81", "64", "76"], answer: 0 },
+                    { q: "Berapakah hasil dari 64 : 8 ?", options: ["6", "7", "8", "9"], answer: 2 },
+                    { q: "Berapakah hasil dari 15 x 3 ?", options: ["35", "45", "50", "40"], answer: 1 }
+                ]
+            },
+            makhluk_hidup: {
+                topicName: "Ciri-Ciri Makhluk Hidup (SD)",
+                questions: [
+                    { q: "Tumbuhan hijau membuat makanannya sendiri melalui proses...", options: ["Respirasi", "Fotosintesis", "Adaptasi", "Oksidasi"], answer: 1 },
+                    { q: "Alat pernapasan utama pada ikan saat berada di dalam air adalah...", options: ["Paru-paru", "Insang", "Trakea", "Kulit"], answer: 1 },
+                    { q: "Kemampuan makhluk hidup menyesuaikan diri dengan lingkungannya disebut...", options: ["Adaptasi", "Populasi", "Habitat", "Evolusi"], answer: 0 },
+                    { q: "Tumbuhan Putri Malu menguncupkan daunnya saat disentuh. Ini membuktikan bahwa makhluk hidup...", options: ["Bernapas", "Bergerak", "Peka terhadap rangsang", "Tumbuh besar"], answer: 2 },
+                    { q: "Manusia dan mamalia bernapas menghirup gas...", options: ["Karbondioksida", "Oksigen", "Nitrogen", "Hidrogen"], answer: 1 },
+                    { q: "Cicak memutuskan ekornya untuk mengelabui musuh. Kemampuan ini disebut...", options: ["Mimikri", "Autotomi", "Hibernasi", "Ekolokasi"], answer: 1 }
+                ]
+            }
+        };
+
+        // Game Configuration State
+        let currentTopicKey = 'tata_surya';
+        let currentQuestions = [...QUESTION_PRESETS.tata_surya.questions];
+        let gameMode = 1; // 1 = Solo, 2 = Duel, 4 = Squad
+        let isAudioEnabled = true;
+        let isRainEnabled = true;
+
+        // Sound Synthesizer via Web Audio API (100% reliable, no external dependencies)
+        let audioCtx = null;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!isAudioEnabled) return;
+            initAudioContext();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'jump') {
+                // Happy Jump Sound
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+
+            } else if (type === 'correct') {
+                // Victory Chime Sequence
+                [400, 500, 600, 800].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    gain.gain.setValueAtTime(0.2, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.2);
+                });
+
+            } else if (type === 'splash') {
+                // Water Splash / Wrong Sound
+                const bufferSize = audioCtx.sampleRate * 0.3;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+                const whiteNoise = audioCtx.createBufferSource();
+                whiteNoise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(800, now);
+                filter.frequency.linearRampToValueAtTime(100, now + 0.3);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+
+                whiteNoise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                whiteNoise.start(now);
+                whiteNoise.stop(now + 0.3);
+            }
+        }
+
+        // BGM Synthesizer Loop
+        let bgmTimer = null;
+        const bgmNotes = [261.63, 329.63, 392.00, 523.25, 440.00, 349.23];
+        let bgmNoteIndex = 0;
+
+        function startBgm() {
+            if (bgmTimer) clearInterval(bgmTimer);
+            bgmTimer = setInterval(() => {
+                if (!isAudioEnabled) return;
+                initAudioContext();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(bgmNotes[bgmNoteIndex], now);
+                gain.gain.setValueAtTime(0.03, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+
+                bgmNoteIndex = (bgmNoteIndex + 1) % bgmNotes.length;
+            }, 600);
+        }
+
+        function toggleAudio() {
+            isAudioEnabled = !isAudioEnabled;
+            const btn = document.getElementById('audioToggleBtn');
+            btn.innerHTML = isAudioEnabled ? 
+                '<i class="fa-solid fa-volume-high text-sm sm:text-base"></i>' : 
+                '<i class="fa-solid fa-volume-xmark text-sm sm:text-base text-rose-400"></i>';
+            if (isAudioEnabled) {
+                initAudioContext();
+                startBgm();
+            }
+        }
+
+        let playersState = [];
+        const TOTAL_STEPS_TO_WIN = 5; // Jump 5 times correctly to finish line
+
+        const PLAYER_COLORS = [
+            { name: "Pemain 1 (Katak Hijau)", theme: "emerald", frogColor: "#22c55e", accent: "from-emerald-500 to-green-600" },
+            { name: "Pemain 2 (Katak Biru)", theme: "cyan", frogColor: "#06b6d4", accent: "from-cyan-500 to-blue-600" },
+            { name: "Pemain 3 (Katak Kuning)", theme: "amber", frogColor: "#eab308", accent: "from-amber-500 to-yellow-600" },
+            { name: "Pemain 4 (Katak Ungu)", theme: "purple", frogColor: "#a855f7", accent: "from-purple-500 to-indigo-600" }
+        ];
+
+        function setGameMode(mode) {
+            gameMode = mode;
+            [1, 2, 4].forEach(m => {
+                const btn = document.getElementById(`modeBtn${m}`);
+                const mobBtn = document.getElementById(`mobModeBtn${m}`);
+                const isActive = (m === mode);
+                
+                if (btn) {
+                    btn.className = isActive 
+                        ? 'px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 font-bold shadow'
+                        : 'px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-emerald-200 hover:text-white';
+                }
+                if (mobBtn) {
+                    mobBtn.className = isActive 
+                        ? 'py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs'
+                        : 'py-2 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs';
+                }
+            });
+            initGameEngine();
+        }
+
+        function initGameEngine() {
+            const container = document.getElementById('gameContainer');
+            container.innerHTML = '';
+            playersState = [];
+
+            const shuffledDeck = [...currentQuestions].sort(() => Math.random() - 0.5);
+
+            for (let p = 0; p < gameMode; p++) {
+                const playerState = {
+                    id: p,
+                    name: PLAYER_COLORS[p].name,
+                    colorInfo: PLAYER_COLORS[p],
+                    stepProgress: 0,
+                    questionIndex: 0,
+                    questions: [...shuffledDeck].sort(() => Math.random() - 0.5),
+                    score: 0,
+                    mistakes: 0,
+                    isLocked: false,
+                    finished: false
+                };
+                playersState.push(playerState);
+
+                // Build Lane DOM Element
+                const lane = document.createElement('div');
+                lane.id = `playerLane_${p}`;
+                lane.className = `relative flex-1 bg-gradient-to-b from-teal-950/70 via-pond-800/80 to-pond-900/95 border border-emerald-500/30 rounded-2xl flex flex-col justify-between overflow-hidden p-2 sm:p-4 shadow-2xl backdrop-blur-sm transition-all duration-300`;
+
+                lane.innerHTML = `
+                    <!-- Top Player Info Header -->
+                    <div class="relative z-10 bg-slate-900/80 rounded-xl p-2 sm:p-3 border border-slate-700/60 flex items-center justify-between shadow-md">
+                        <div class="flex items-center gap-2 overflow-hidden">
+                            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-slate-950 text-xs sm:text-sm shadow" style="background:${PLAYER_COLORS[p].frogColor}">
+                                P${p + 1}
+                            </span>
+                            <div class="truncate">
+                                <div class="text-xs sm:text-sm font-bold text-white truncate">${PLAYER_COLORS[p].name}</div>
+                                <div class="text-[10px] sm:text-xs text-emerald-300">Skor: <span id="pScore_${p}">0</span> | Langkah: <span id="pStep_${p}">0</span>/${TOTAL_STEPS_TO_WIN}</div>
+                            </div>
+                        </div>
+                        <!-- Progress Bar -->
+                        <div class="w-16 sm:w-24 bg-slate-800 rounded-full h-2 sm:h-2.5 overflow-hidden border border-slate-700">
+                            <div id="pBar_${p}" class="bg-gradient-to-r ${PLAYER_COLORS[p].accent} h-full w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+
+                    <!-- Middle Pond Visual Area with Floating Frog & Pads -->
+                    <div class="relative flex-1 my-2 rounded-xl border border-emerald-500/20 bg-gradient-to-b from-cyan-900/40 to-teal-950/60 overflow-hidden flex flex-col items-center justify-between p-3" id="pondArea_${p}">
+                        
+                        <!-- Question Card -->
+                        <div id="qCard_${p}" class="relative z-10 w-full bg-slate-900/90 border border-emerald-400/40 rounded-xl p-3 sm:p-4 text-center shadow-lg transition-all transform duration-300">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Pertanyaan</span>
+                                <div class="flex items-center gap-2">
+                                    <button id="ttsBtn_${p}" onclick="speakQuestionWithGeminiTTS(${p})" title="Bacakan Soal (Gemini Voice)" class="text-xs bg-emerald-950/80 hover:bg-emerald-800 border border-emerald-500/40 text-emerald-300 px-2 py-0.5 rounded-lg transition">
+                                        <i class="fa-solid fa-volume-high text-xs"></i>
+                                    </button>
+                                    <button onclick="explainQuestionWithGemini(${p})" title="Minta Penjelasan Katak Guru AI" class="text-xs bg-amber-950/80 hover:bg-amber-800 border border-amber-500/40 text-amber-300 px-2 py-0.5 rounded-lg transition flex items-center gap-1 font-semibold">
+                                        <i class="fa-solid fa-lightbulb text-amber-400"></i> AI
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="qText_${p}" class="text-xs sm:text-sm md:text-base font-semibold text-white leading-relaxed">
+                                Memuat Pertanyaan...
+                            </div>
+                        </div>
+
+                        <!-- Interactive Frog & Lily Pad Platform -->
+                        <div class="relative w-full h-36 sm:h-44 flex items-center justify-center my-auto">
+                            <!-- Floating Pad Background Element -->
+                            <div class="absolute bottom-2 animate-float">
+                                <svg class="w-28 sm:w-36 h-12 sm:h-16 text-emerald-600/80 drop-shadow-lg" viewBox="0 0 100 40">
+                                    <ellipse cx="50" cy="20" rx="45" ry="15" fill="currentColor"/>
+                                    <path d="M 50 20 L 95 20 A 45 15 0 0 0 50 5 Z" fill="#047857"/>
+                                </svg>
+                            </div>
+
+                            <!-- Animated Frog Character SVG -->
+                            <div id="frog_${p}" class="relative z-10 transition-transform duration-300">
+                                <svg class="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-xl" viewBox="0 0 100 100">
+                                    <!-- Frog Eyes -->
+                                    <circle cx="30" cy="25" r="12" fill="${PLAYER_COLORS[p].frogColor}"/>
+                                    <circle cx="70" cy="25" r="12" fill="${PLAYER_COLORS[p].frogColor}"/>
+                                    <circle cx="30" cy="23" r="6" fill="#ffffff"/>
+                                    <circle cx="70" cy="23" r="6" fill="#ffffff"/>
+                                    <circle cx="30" cy="23" r="3" fill="#000000"/>
+                                    <circle cx="70" cy="23" r="3" fill="#000000"/>
+                                    <!-- Frog Body -->
+                                    <ellipse cx="50" cy="60" rx="38" ry="30" fill="${PLAYER_COLORS[p].frogColor}"/>
+                                    <!-- Frog Belly -->
+                                    <ellipse cx="50" cy="65" rx="24" ry="18" fill="#fef08a"/>
+                                    <!-- Cheeks -->
+                                    <circle cx="28" cy="52" r="5" fill="#f43f5e" opacity="0.6"/>
+                                    <circle cx="72" cy="52" r="5" fill="#f43f5e" opacity="0.6"/>
+                                    <!-- Happy Smile -->
+                                    <path d="M 38 58 Q 50 68 62 58" stroke="#064e3b" stroke-width="4" fill="none" stroke-linecap="round"/>
+                                    <!-- Legs -->
+                                    <path d="M 12 65 Q 5 85 25 85" stroke="${PLAYER_COLORS[p].frogColor}" stroke-width="8" fill="none" stroke-linecap="round"/>
+                                    <path d="M 88 65 Q 95 85 75 85" stroke="${PLAYER_COLORS[p].frogColor}" stroke-width="8" fill="none" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Bottom Answers / Pad Choice Grid -->
+                    <div class="relative z-10 grid grid-cols-2 gap-2 mt-1" id="answersGrid_${p}">
+                        <!-- Answer choice buttons dynamically generated -->
+                    </div>
+                `;
+
+                container.appendChild(lane);
+                renderQuestionForPlayer(p);
+            }
+        }
+
+        function renderQuestionForPlayer(playerIdx) {
+            const pState = playersState[playerIdx];
+            if (pState.finished) return;
+
+            const qData = pState.questions[pState.questionIndex % pState.questions.length];
+            const qTextEl = document.getElementById(`qText_${playerIdx}`);
+            const gridEl = document.getElementById(`answersGrid_${playerIdx}`);
+
+            if (qTextEl) {
+                qTextEl.innerText = qData.q;
+            }
+
+            if (gridEl) {
+                gridEl.innerHTML = '';
+                qData.options.forEach((optText, optIdx) => {
+                    const btn = document.createElement('button');
+                    btn.className = `group relative overflow-hidden bg-slate-800/90 hover:bg-emerald-700/80 active:scale-95 border border-emerald-500/40 rounded-xl p-2 sm:p-3 text-white text-xs sm:text-sm font-medium transition-all shadow-md flex items-center gap-2 justify-center text-center text-balance h-full hover:border-emerald-400`;
+                    btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-emerald-900/80 border border-emerald-500/40 flex items-center justify-center text-xs font-bold text-emerald-300 flex-shrink-0">${String.fromCharCode(65 + optIdx)}</span> <span class="flex-1 text-left">${optText}</span>`;
+                    btn.onclick = () => handleAnswerSubmit(playerIdx, optIdx, btn);
+                    gridEl.appendChild(btn);
+                });
+            }
+        }
+
+        function handleAnswerSubmit(playerIdx, selectedOptIdx, btnEl) {
+            const pState = playersState[playerIdx];
+            if (pState.isLocked || pState.finished) return;
+
+            const qData = pState.questions[pState.questionIndex % pState.questions.length];
+            
+            if (selectedOptIdx === qData.answer) {
+                // Correct Answer
+                pState.isLocked = true;
+                pState.score += 100;
+                pState.stepProgress += 1;
+                
+                playSound('correct');
+                playSound('jump');
+                
+                btnEl.classList.remove('bg-slate-800/90', 'border-emerald-500/40');
+                btnEl.classList.add('bg-emerald-600', 'border-emerald-300', 'scale-105');
+                
+                const frog = document.getElementById(`frog_${playerIdx}`);
+                if (frog) {
+                    frog.classList.add('animate-jump');
+                    setTimeout(() => frog.classList.remove('animate-jump'), 600);
+                }
+                
+                document.getElementById(`pScore_${playerIdx}`).innerText = pState.score;
+                document.getElementById(`pStep_${playerIdx}`).innerText = pState.stepProgress;
+                const bar = document.getElementById(`pBar_${playerIdx}`);
+                if (bar) bar.style.width = `${(pState.stepProgress / TOTAL_STEPS_TO_WIN) * 100}%`;
+                
+                setTimeout(() => {
+                    pState.isLocked = false;
+                    pState.questionIndex++;
+                    
+                    if (pState.stepProgress >= TOTAL_STEPS_TO_WIN) {
+                        pState.finished = true;
+                        checkWinCondition(playerIdx);
+                    } else {
+                        renderQuestionForPlayer(playerIdx);
+                    }
+                }, 800);
+
+            } else {
+                // Wrong Answer
+                pState.isLocked = true;
+                pState.mistakes += 1;
+                playSound('splash');
+                
+                btnEl.classList.remove('bg-slate-800/90', 'border-emerald-500/40');
+                btnEl.classList.add('bg-rose-600', 'border-rose-300');
+                
+                const frog = document.getElementById(`frog_${playerIdx}`);
+                const pondArea = document.getElementById(`pondArea_${playerIdx}`);
+                
+                if (frog) {
+                    frog.classList.add('animate-sink');
+                }
+                
+                createSplashEffects(pondArea);
+                
+                setTimeout(() => {
+                    if (frog) {
+                        frog.classList.remove('animate-sink');
+                    }
+                    btnEl.classList.remove('bg-rose-600', 'border-rose-300');
+                    btnEl.classList.add('bg-slate-800/90', 'border-emerald-500/40');
+                    pState.isLocked = false;
+                }, 1000);
+            }
+        }
+
+        function createSplashEffects(container) {
+            if (!container) return;
+            const rect = container.getBoundingClientRect();
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2 + 20;
+
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple-effect';
+            ripple.style.left = `${centerX - 40}px`;
+            ripple.style.top = `${centerY - 40}px`;
+            ripple.style.width = '80px';
+            ripple.style.height = '80px';
+            container.appendChild(ripple);
+
+            for (let i = 0; i < 8; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'splash-dot';
+                dot.style.left = `${centerX}px`;
+                dot.style.top = `${centerY}px`;
+                const angle = (i / 8) * Math.PI * 2;
+                const dist = 30 + Math.random() * 30;
+                const dx = Math.cos(angle) * dist;
+                const dy = Math.sin(angle) * dist - 20;
+                dot.style.setProperty('--dx', `${dx}px`);
+                dot.style.setProperty('--dy', `${dy}px`);
+                container.appendChild(dot);
+                setTimeout(() => dot.remove(), 600);
+            }
+            setTimeout(() => ripple.remove(), 800);
+        }
+
+        function checkWinCondition(playerIdx) {
+            const winner = playersState[playerIdx];
+            const winnerModal = document.getElementById('winnerModal');
+            const winnerTitle = document.getElementById('winnerTitle');
+            const winnerSubtitle = document.getElementById('winnerSubtitle');
+            const winnerStats = document.getElementById('winnerStats');
+
+            winnerTitle.innerText = `🏆 ${winner.name} Menang!`;
+            winnerSubtitle.innerText = `Selamat! Katak berhasil melompati kolam hingga ke garis akhir!`;
+
+            winnerStats.innerHTML = `
+                <div class="flex justify-between border-b border-slate-700/60 pb-2">
+                    <span class="text-slate-400">Total Skor:</span>
+                    <span class="text-amber-400 font-bold">${winner.score} Poin</span>
+                </div>
+                <div class="flex justify-between border-b border-slate-700/60 py-2">
+                    <span class="text-slate-400">Total Langkah:</span>
+                    <span class="text-emerald-300 font-bold">${winner.stepProgress} Lompatan</span>
+                </div>
+                <div class="flex justify-between pt-2">
+                    <span class="text-slate-400">Kesalahan:</span>
+                    <span class="text-rose-400 font-bold">${winner.mistakes} Kali Tenggelam</span>
+                </div>
+            `;
+
+            winnerModal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function restartGame() {
+            document.getElementById('winnerModal').classList.add('opacity-0', 'pointer-events-none');
+            initGameEngine();
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log("Error attempting to enable fullscreen:", err.message);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        const GEMINI_API_KEY = ""; // Blank API key for environment auto-injection
+
+        async function callGeminiApi(payload, model = 'gemini-3-flash-preview') {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+            let retries = 0;
+            let delay = 1000;
+
+            while (retries <= 3) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`Status ${response.status}`);
+                    return await response.json();
+                } catch (err) {
+                    if (retries === 3) throw err;
+                    retries++;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function openConfigModal() {
+            const modal = document.getElementById('configModal');
+            const jsonArea = document.getElementById('customQuestionsJson');
+            if (jsonArea) {
+                jsonArea.value = JSON.stringify(currentQuestions, null, 2);
+            }
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function closeConfigModal() {
+            document.getElementById('configModal').classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        function loadPresetTopic(key) {
+            if (QUESTION_PRESETS[key]) {
+                currentTopicKey = key;
+                currentQuestions = [...QUESTION_PRESETS[key].questions];
+                document.getElementById('currentTopicLabel').innerText = `Materi: ${QUESTION_PRESETS[key].topicName}`;
+                const jsonArea = document.getElementById('customQuestionsJson');
+                if (jsonArea) {
+                    jsonArea.value = JSON.stringify(currentQuestions, null, 2);
+                }
+            }
+        }
+
+        function resetDefaultQuestions() {
+            loadPresetTopic('tata_surya');
+        }
+
+        function saveConfigAndRestart() {
+            const jsonArea = document.getElementById('customQuestionsJson');
+            try {
+                const parsed = JSON.parse(jsonArea.value);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    currentQuestions = parsed;
+                    closeConfigModal();
+                    initGameEngine();
+                } else {
+                    alert('Format JSON harus berupa array berisi soal!');
+                }
+            } catch (e) {
+                alert('Format JSON tidak valid! Silakan periksa kembali tanda koma dan kurung.');
+            }
+        }
+
+        function openAiGeneratorModal() {
+            document.getElementById('aiGeneratorModal').classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function closeAiGeneratorModal() {
+            document.getElementById('aiGeneratorModal').classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        function closeAiTutorModal() {
+            document.getElementById('aiTutorModal').classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        async function generateAiQuestions() {
+            const topic = document.getElementById('aiTopicInput').value.trim();
+            const grade = document.getElementById('aiGradeSelect').value;
+            const count = parseInt(document.getElementById('aiCountSelect').value) || 8;
+            const statusEl = document.getElementById('aiGenStatus');
+            const btn = document.getElementById('btnAiGenerate');
+
+            if (!topic) {
+                alert('Silakan masukkan topik materi terlebih dahulu!');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+            statusEl.innerText = "✨ Gemini AI sedang membuat soal kuis...";
+            statusEl.classList.remove('hidden');
+
+            const promptText = `Buatkan ${count} soal pilihan ganda interaktif edukatif dalam Bahasa Indonesia tentang topik "${topic}" untuk target "${grade}".
+Setiap soal harus memiliki tepat 4 pilihan jawaban dan indeks jawaban yang benar (0 untuk pilihan pertama, 1 kedua, 2 ketiga, 3 keempat).`;
+
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: {
+                    parts: [{ text: "Anda adalah pembuat media pembelajaran anak-anak yang profesional. Buat soal berkualitas dalam format JSON." }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                "q": { "type": "STRING" },
+                                "options": {
+                                    "type": "ARRAY",
+                                    "items": { "type": "STRING" }
+                                },
+                                "answer": { "type": "INTEGER" }
+                            },
+                            "required": ["q", "options", "answer"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const data = await callGeminiApi(payload, 'gemini-3-flash-preview');
+                const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error("Gagal menerima respon Gemini.");
+
+                const generated = JSON.parse(jsonText);
+                if (Array.isArray(generated) && generated.length > 0) {
+                    currentQuestions = generated;
+                    document.getElementById('currentTopicLabel').innerText = `Materi (AI): ${topic}`;
+                    statusEl.innerText = `✅ Berhasil membuat ${generated.length} soal tentang "${topic}"!`;
+                    setTimeout(() => {
+                        closeAiGeneratorModal();
+                        initGameEngine();
+                    }, 1000);
+                }
+            } catch (err) {
+                statusEl.innerText = "❌ Gagal: " + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal Sekarang';
+            }
+        }
+
+        async function explainQuestionWithGemini(playerIdx) {
+            const pState = playersState[playerIdx];
+            const qData = pState.questions[pState.questionIndex % pState.questions.length];
+
+            const modal = document.getElementById('aiTutorModal');
+            const contentEl = document.getElementById('aiTutorContent');
+            const titleEl = document.getElementById('aiTutorTitle');
+
+            titleEl.innerText = `🐸 Katak Guru Menjelaskan (P${playerIdx + 1})`;
+            contentEl.innerHTML = `
+                <div class="flex items-center gap-3 justify-center py-6 text-emerald-300">
+                    <i class="fa-solid fa-spinner fa-spin text-xl"></i>
+                    <span class="text-xs font-medium">Meminta penjelasan Katak Guru AI...</span>
+                </div>
+            `;
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+
+            const promptText = `Soal: "${qData.q}"
+Pilihan: A. ${qData.options[0]}, B. ${qData.options[1]}, C. ${qData.options[2]}, D. ${qData.options[3]}
+Jawaban Benar: ${qData.options[qData.answer]}
+
+Jelaskan dalam 2-3 kalimat ringkas, ceria, dan mudah dipahami anak-anak mengapa jawaban tersebut benar. Sapa anak dengan "Ribbit! 🐸" di awal.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: {
+                    parts: [{ text: "Anda adalah Katak Guru yang ceria dan pintar menjelaskan konsep pelajaran dasar." }]
+                }
+            };
+
+            try {
+                const data = await callGeminiApi(payload, 'gemini-3-flash-preview');
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                    contentEl.innerHTML = `
+                        <div class="bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3.5 text-emerald-100 text-xs sm:text-sm leading-relaxed space-y-2">
+                            <p class="whitespace-pre-line">${text}</p>
+                            <div class="text-[11px] text-emerald-400/80 pt-2 border-t border-emerald-800/80">
+                                Jawaban Tepat: <span class="text-amber-300 font-bold">${qData.options[qData.answer]}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                contentEl.innerHTML = `<div class="text-rose-400 text-xs p-2">Gagal memuat penjelasan AI: ${err.message}</div>`;
+            }
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+            const view = new DataView(buffer);
+            const writeString = (v, offset, str) => {
+                for (let i = 0; i < str.length; i++) v.setUint8(offset + i, str.charCodeAt(i));
+            };
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcm16.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcm16.length * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        async function speakQuestionWithGeminiTTS(playerIdx) {
+            const pState = playersState[playerIdx];
+            const qData = pState.questions[pState.questionIndex % pState.questions.length];
+            const textToSpeak = `Pertanyaan: ${qData.q}. Pilihan jawaban: A, ${qData.options[0]}. B, ${qData.options[1]}. C, ${qData.options[2]}. D, ${qData.options[3]}.`;
+            
+            const btn = document.getElementById(`ttsBtn_${playerIdx}`);
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-amber-300"></i>';
+
+            const payload = {
+                contents: [{ parts: [{ text: textToSpeak }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${GEMINI_API_KEY}`;
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType || "audio/L16;rate=24000";
+
+                if (audioData) {
+                    let sampleRate = 24000;
+                    const match = mimeType.match(/rate=(\d+)/);
+                    if (match) sampleRate = parseInt(match[1], 10);
+
+                    const pcmBuffer = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmBuffer);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audio = new Audio(URL.createObjectURL(wavBlob));
+                    audio.play();
+                }
+            } catch (err) {
+                console.error("TTS error:", err);
+            } finally {
+                if (btn) btn.innerHTML = '<i class="fa-solid fa-volume-high text-xs"></i>';
+            }
+        }
+
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let raindrops = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initRain();
+        }
+
+        function initRain() {
+            raindrops = [];
+            const count = Math.floor(window.innerWidth / 15);
+            for (let i = 0; i < count; i++) {
+                raindrops.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    length: 10 + Math.random() * 20,
+                    speed: 4 + Math.random() * 6,
+                    opacity: 0.1 + Math.random() * 0.3
+                });
+            }
+        }
+
+        function toggleRainEffect() {
+            isRainEnabled = !isRainEnabled;
+            const btn = document.getElementById('rainToggleBtn');
+            btn.innerHTML = isRainEnabled ? 
+                '<i class="fa-solid fa-cloud-rain text-sm sm:text-base"></i>' : 
+                '<i class="fa-solid fa-sun text-sm sm:text-base text-amber-300"></i>';
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (isRainEnabled) {
+                ctx.strokeStyle = '#a5f3fc';
+                ctx.lineWidth = 1.5;
+
+                raindrops.forEach(drop => {
+                    ctx.beginPath();
+                    ctx.globalAlpha = drop.opacity;
+                    ctx.moveTo(drop.x, drop.y);
+                    ctx.lineTo(drop.x - drop.length * 0.2, drop.y + drop.length);
+                    ctx.stroke();
+
+                    drop.y += drop.speed;
+                    drop.x -= drop.speed * 0.2;
+
+                    if (drop.y > canvas.height) {
+                        drop.y = -20;
+                        drop.x = Math.random() * canvas.width;
+                    }
+                });
+                ctx.globalAlpha = 1.0;
+            }
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function() {
+            resizeCanvas();
+            animateCanvas();
+            initGameEngine();
+            startBgm();
+        };
+    </script>
+</body>
+</html>
