@@ -2,1034 +2,908 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Froggy Jump - Media Pembelajaran Interaktif</title>
-    <!-- Tailwind CSS CDN -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Gajah Cerdas - Irregular Verbs Game</title>
+    <!-- Tailwind CSS for Responsive UI -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Font Inter & Fredoka for playful typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        game: ['Fredoka', 'cursive']
-                    },
-                    colors: {
-                        pond: {
-                            100: '#E0F7FA',
-                            400: '#26C6DA',
-                            600: '#00838F',
-                            800: '#004D40',
-                            900: '#00251A'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Google Fonts: Fredoka & Quicksand for playful child-friendly typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 
     <style>
         body {
-            font-family: 'Fredoka', cursive, 'Inter', sans-serif;
-            touch-action: manipulation;
+            font-family: 'Fredoka', 'Quicksand', sans-serif;
             user-select: none;
-            overflow: hidden;
-            background: #00251A;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            background: linear-gradient(135deg, #134e4a 0%, #064e3b 100%);
+            overflow-x: hidden;
         }
 
-        /* Floating motion for lily pads */
-        @keyframes floatPad {
-            0%, 100% { transform: translateY(0px) rotate(0deg); }
-            50% { transform: translateY(-6px) rotate(1deg); }
+        .game-font {
+            font-family: 'Fredoka', cursive;
         }
 
-        .animate-float {
-            animation: floatPad 3s ease-in-out infinite;
+        /* Glassmorphism Cards */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 3px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
         }
 
-        /* Jump trajectory animation */
-        @keyframes frogJump {
-            0% { transform: scale(1) translateY(0); }
-            40% { transform: scale(1.2, 0.8) translateY(-60px); }
-            70% { transform: scale(0.9, 1.1) translateY(-20px); }
-            100% { transform: scale(1) translateY(0); }
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
         }
 
-        .animate-jump {
-            animation: frogJump 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+        /* Custom Button Styling */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
         }
 
-        /* Sinking animation into water */
-        @keyframes frogSink {
-            0% { transform: scale(1) translateY(0); opacity: 1; }
-            50% { transform: scale(0.8) translateY(30px); opacity: 0.8; }
-            100% { transform: scale(0.2) translateY(70px); opacity: 0; }
+        /* Leaf Option Platform Pulse Animation */
+        @keyframes leafPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .leaf-pulse {
+            animation: leafPulse 3s infinite ease-in-out;
         }
 
-        .animate-sink {
-            animation: frogSink 0.8s forwards ease-in;
+        /* Water Spray particle container */
+        canvas.game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
         }
 
-        /* Water ripple effect */
-        @keyframes ripple {
-            0% { transform: scale(0.2); opacity: 0.9; }
-            100% { transform: scale(2.5); opacity: 0; }
-        }
-
-        .ripple-effect {
-            position: absolute;
-            border: 3px solid rgba(255, 255, 255, 0.7);
-            border-radius: 50%;
-            animation: ripple 0.8s ease-out forwards;
-            pointer-events: none;
-        }
-
-        /* Water splash particle */
-        @keyframes splashParticle {
-            0% { transform: translate(0, 0) scale(1); opacity: 1; }
-            100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
-        }
-
-        .splash-dot {
-            position: absolute;
-            width: 10px;
-            height: 10px;
-            background: #E0F7FA;
-            border-radius: 50%;
-            animation: splashParticle 0.6s ease-out forwards;
-        }
-
-        /* Custom scrollbars */
+        /* Responsive Scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
         }
-        ::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.1);
-        }
         ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.3);
+            background: #10b981;
             border-radius: 4px;
         }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col justify-between text-slate-800 relative select-none">
+<body class="min-h-screen text-slate-800 flex flex-col justify-between select-none">
 
-    <canvas id="bgCanvas" class="absolute inset-0 w-full h-full z-0 pointer-events-none"></canvas>
-
-    <header class="relative z-20 bg-emerald-950/80 backdrop-blur-md text-white border-b border-emerald-500/30 px-3 py-2 flex items-center justify-between shadow-lg">
-        <div class="flex items-center gap-2">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-green-400 flex items-center justify-center text-xl shadow-md border border-white/20">
-                🐸
+    <!-- Top Bar Navigation Header -->
+    <header class="w-full bg-emerald-900/90 text-white px-4 py-2.5 shadow-lg backdrop-blur-md sticky top-0 z-50 flex justify-between items-center border-b-2 border-emerald-500/40">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 bg-amber-400 rounded-2xl flex items-center justify-center text-emerald-950 font-black text-xl shadow-inner border-2 border-amber-200">
+                🐘
             </div>
             <div>
-                <h1 class="font-game text-lg sm:text-xl font-bold tracking-wide text-emerald-300 flex items-center gap-2">
-                    FROGGY JUMP <span class="text-xs font-normal bg-emerald-800/80 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-600/40 hidden sm:inline">Edukasi Interaktif</span>
-                </h1>
-                <p id="currentTopicLabel" class="text-xs text-emerald-200/80 font-sans truncate max-w-[180px] sm:max-w-xs">Materi: Tata Surya & IPA</p>
+                <h1 class="text-lg md:text-xl font-bold tracking-wide text-amber-300 leading-tight">Gajah Cerdas</h1>
+                <p class="text-xs text-emerald-200 font-medium hidden sm:block">Belajar Irregular Verbs (Kelas 3 SD)</p>
             </div>
         </div>
 
-        <!-- Middle Quick Selector (Solo/Duel/Squad) -->
-        <div class="hidden md:flex items-center bg-emerald-900/60 p-1 rounded-xl border border-emerald-700/50 text-xs font-medium">
-            <button onclick="setGameMode(1)" id="modeBtn1" class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 font-bold shadow">
-                <i class="fa-solid font-bold fa-user"></i> Solo (1P)
-            </button>
-            <button onclick="setGameMode(2)" id="modeBtn2" class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-emerald-200 hover:text-white">
-                <i class="fa-solid fa-user-friends"></i> Duel (2P)
-            </button>
-            <button onclick="setGameMode(4)" id="modeBtn4" class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-emerald-200 hover:text-white">
-                <i class="fa-solid fa-users"></i> Squad (4P)
-            </button>
-        </div>
+        <!-- Mode Selectors and Quick Settings -->
+        <div class="flex items-center space-x-2 md:space-x-3">
+            <!-- Mode Selector Badges -->
+            <div class="bg-emerald-950/70 p-1 rounded-xl flex border border-emerald-600/50">
+                <button onclick="setGameMode('solo')" id="btn-mode-solo" class="px-3 py-1 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 bg-amber-400 text-emerald-950 shadow">
+                    <i class="fa-solid fa-user mr-1"></i> Solo (1P)
+                </button>
+                <button onclick="setGameMode('duel')" id="btn-mode-duel" class="px-3 py-1 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 text-emerald-200 hover:text-white">
+                    <i class="fa-solid fa-user-friends mr-1"></i> Duel (2P)
+                </button>
+                <button onclick="setGameMode('squad')" id="btn-mode-squad" class="px-3 py-1 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 text-emerald-200 hover:text-white">
+                    <i class="fa-solid fa-users mr-1"></i> Squad (4P)
+                </button>
+            </div>
 
-        <!-- Controls (AI Generator, Audio, Rain, Settings, Fullscreen) -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
-            <button onclick="openAiGeneratorModal()" title="Generator Soal AI Gemini" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white border border-purple-400/40 flex items-center justify-center transition active:scale-95 shadow-md group relative">
-                <i class="fa-solid fa-wand-magic-sparkles text-sm sm:text-base animate-pulse"></i>
+            <!-- AI Quiz Generator Button -->
+            <button onclick="openAiGenModal()" class="px-3 py-1.5 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-bold text-xs md:text-sm rounded-xl flex items-center space-x-1.5 shadow-lg border border-purple-300 transition">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-300 animate-pulse"></i>
+                <span class="hidden sm:inline">AI Generator</span>
             </button>
-            <button onclick="toggleAudio()" id="audioToggleBtn" title="Sound Effects & BGM" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-800/60 hover:bg-emerald-700 border border-emerald-600/40 text-emerald-200 flex items-center justify-center transition active:scale-95">
-                <i class="fa-solid fa-volume-high text-sm sm:text-base"></i>
+
+            <!-- AI Coach Chat Button -->
+            <button onclick="openAiCoachModal()" class="px-3 py-1.5 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-white font-bold text-xs md:text-sm rounded-xl flex items-center space-x-1.5 shadow-lg border border-teal-300 transition">
+                <i class="fa-solid fa-comments text-amber-300"></i>
+                <span class="hidden sm:inline">Tanya Gajah AI</span>
             </button>
-            <button onclick="toggleRainEffect()" id="rainToggleBtn" title="Efek Hujan/Air" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-800/60 hover:bg-emerald-700 border border-emerald-600/40 text-emerald-200 flex items-center justify-center transition active:scale-95">
-                <i class="fa-solid fa-cloud-rain text-sm sm:text-base"></i>
+
+            <!-- Audio Toggle Button -->
+            <button id="btn-audio" onclick="toggleAudio()" class="w-9 h-9 bg-emerald-800 hover:bg-emerald-700 text-amber-300 rounded-xl flex items-center justify-center border border-emerald-600 transition" title="Mute/Unmute Suara">
+                <i class="fa-solid fa-volume-high" id="audio-icon"></i>
             </button>
-            <button onclick="openConfigModal()" title="Pengaturan & Materi Soal" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border border-amber-400/40 flex items-center justify-center transition active:scale-95 shadow-md">
-                <i class="fa-solid fa-gear text-sm sm:text-base"></i>
-            </button>
-            <button onclick="toggleFullScreen()" title="Layar Penuh" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-800/60 hover:bg-emerald-700 border border-emerald-600/40 text-emerald-200 flex items-center justify-center transition active:scale-95">
-                <i class="fa-solid fa-expand text-sm sm:text-base"></i>
+
+            <!-- Full Screen Toggle Button -->
+            <button onclick="toggleFullScreen()" class="w-9 h-9 bg-amber-500 hover:bg-amber-400 text-emerald-950 rounded-xl flex items-center justify-center font-bold shadow border border-amber-300 transition" title="Layar Penuh (Full Screen)">
+                <i class="fa-solid fa-expand"></i>
             </button>
         </div>
     </header>
 
-    <main id="gameContainer" class="relative z-10 flex-1 w-full h-full flex flex-row overflow-hidden p-2 sm:p-4 gap-2 sm:gap-4 justify-center items-stretch">
-        <!-- Dynamic Player Lanes generated via JavaScript -->
-    </main>
-
-    <!-- CONFIG / SETUP MODAL -->
-    <div id="configModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
-        <div class="bg-slate-900 border border-emerald-500/30 text-white w-full max-w-2xl rounded-2xl shadow-2xl p-5 sm:p-6 max-h-[90vh] flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-4">
-                    <h2 class="text-xl sm:text-2xl font-bold font-game text-emerald-400 flex items-center gap-2">
-                        <i class="fa-solid fa-sliders"></i> Pengaturan Game & Materi
-                    </h2>
-                    <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white p-1 text-lg">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <div class="space-y-4 overflow-y-auto max-h-[55vh] pr-1">
-                    <!-- Mode Selector for Mobile -->
-                    <div class="block md:hidden">
-                        <label class="block text-sm font-medium text-emerald-300 mb-2">Mode Permainan</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button onclick="setGameMode(1)" id="mobModeBtn1" class="py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">1 Player</button>
-                            <button onclick="setGameMode(2)" id="mobModeBtn2" class="py-2 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">2 Players</button>
-                            <button onclick="setGameMode(4)" id="mobModeBtn4" class="py-2 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">4 Players</button>
-                        </div>
-                    </div>
-
-                    <!-- Preset Topics -->
-                    <div>
-                        <label class="block text-sm font-medium text-emerald-300 mb-2">Pilih Bank Soal Presets</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <button onclick="loadPresetTopic('tata_surya')" class="p-3 text-left rounded-xl border border-slate-700 bg-slate-800/80 hover:border-emerald-500 hover:bg-slate-800 transition">
-                                <div class="font-bold text-emerald-300 text-sm">🌌 Tata Surya</div>
-                                <div class="text-xs text-slate-400">Kelas 6-7 SMP</div>
-                            </button>
-                            <button onclick="loadPresetTopic('perkalian')" class="p-3 text-left rounded-xl border border-slate-700 bg-slate-800/80 hover:border-emerald-500 hover:bg-slate-800 transition">
-                                <div class="font-bold text-emerald-300 text-sm">✖️ Perkalian/Pembagian</div>
-                                <div class="text-xs text-slate-400">Kelas 2-4 SD</div>
-                            </button>
-                            <button onclick="loadPresetTopic('makhluk_hidup')" class="p-3 text-left rounded-xl border border-slate-700 bg-slate-800/80 hover:border-emerald-500 hover:bg-slate-800 transition">
-                                <div class="font-bold text-emerald-300 text-sm">🌱 Ciri Makhluk Hidup</div>
-                                <div class="text-xs text-slate-400">Kelas 3-5 SD</div>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Custom Questions Editor -->
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <label class="text-sm font-medium text-emerald-300">Editor Soal Kustom (JSON Format)</label>
-                            <button onclick="resetDefaultQuestions()" class="text-xs text-amber-400 hover:underline">Reset Soal Default</button>
-                        </div>
-                        <textarea id="customQuestionsJson" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 font-mono text-xs text-emerald-200 focus:outline-none focus:border-emerald-500" placeholder='Masukkan data soal dalam format JSON...'></textarea>
-                        <p class="text-[11px] text-slate-400 mt-1">Gunakan format JSON valid dengan opsi 4 pilihan jawaban dan indeks jawaban benar (0-3).</p>
-                    </div>
-                </div>
+    <!-- Main Game Container -->
+    <main class="flex-grow flex flex-col justify-center items-center p-2 sm:p-4 relative">
+        
+        <!-- Scoreboard & Topic Banner -->
+        <div id="game-info-bar" class="w-full max-w-6xl mb-2 flex justify-between items-center bg-emerald-800/60 backdrop-blur-md px-4 py-2 rounded-2xl border border-emerald-500/30 text-white shadow">
+            <div class="flex items-center space-x-2">
+                <span id="topic-badge" class="bg-amber-400 text-emerald-950 font-bold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">Materi SD</span>
+                <span id="topic-title" class="text-sm md:text-base font-semibold text-emerald-100">Bentuk Verb 2 (Past Tense)</span>
             </div>
-
-            <div class="flex justify-end gap-2 pt-4 border-t border-slate-800 mt-4">
-                <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold">Batal</button>
-                <button onclick="saveConfigAndRestart()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg">Simpan & Mulai Ulang</button>
+            <div class="flex items-center space-x-3 text-xs md:text-sm font-bold">
+                <span id="target-goal-text" class="text-amber-300"><i class="fa-solid fa-trophy mr-1"></i> Target: 10 Poin</span>
+                <button onclick="resetGame()" class="bg-red-500 hover:bg-red-600 text-white px-2.5 py-1 rounded-lg text-xs transition shadow">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> Ulangi
+                </button>
             </div>
         </div>
-    </div>
 
-    <div id="aiGeneratorModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
-        <div class="bg-slate-900 border border-purple-500/40 text-white w-full max-w-lg rounded-2xl shadow-2xl p-5 sm:p-6 flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-4">
-                    <h2 class="text-lg sm:text-xl font-bold font-game text-purple-300 flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> Buat Soal Otomatis (Gemini AI)
-                    </h2>
-                    <button onclick="closeAiGeneratorModal()" class="text-slate-400 hover:text-white p-1 text-lg">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+        <!-- Dynamic Game Arena Split View (Solo / Duel / Squad) -->
+        <div id="game-arena" class="w-full max-w-7xl grid grid-cols-1 gap-3 h-[75vh] min-h-[500px] transition-all duration-300">
+            <!-- Player Lanes generated dynamically by JavaScript -->
+        </div>
+    </main>
+
+    <!-- AI Question Generator Modal -->
+    <div id="ai-gen-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-slate-800 shadow-2xl border-4 border-indigo-400 relative">
+            <button onclick="closeAiGenModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+            <div class="flex items-center space-x-3 mb-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow">
+                    🤖
                 </div>
-
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-xs sm:text-sm font-medium text-purple-300 mb-1">Topik / Materi Pembelajaran</label>
-                        <input type="text" id="aiTopicInput" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-purple-100 focus:outline-none focus:border-purple-500" placeholder="Contoh: Daur Air, Bahasa Inggris Hewan, Pahlawan Nasional..." />
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-medium text-purple-300 mb-1">Tingkat Kelas</label>
-                            <select id="aiGradeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-purple-100 focus:outline-none focus:border-purple-500">
-                                <option value="SD Kelas 1-3">SD Kelas 1-3</option>
-                                <option value="SD Kelas 4-6" selected>SD Kelas 4-6</option>
-                                <option value="SMP Kelas 7-9">SMP Kelas 7-9</option>
-                                <option value="SMA / Umum">SMA / Umum</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-purple-300 mb-1">Jumlah Soal</label>
-                            <select id="aiCountSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-purple-100 focus:outline-none focus:border-purple-500">
-                                <option value="5">5 Soal</option>
-                                <option value="8" selected>8 Soal</option>
-                                <option value="10">10 Soal</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div id="aiGenStatus" class="hidden text-xs text-purple-300 bg-purple-950/60 border border-purple-500/30 p-2.5 rounded-xl text-center"></div>
+                <div>
+                    <h3 class="text-xl font-black text-indigo-900 leading-tight">AI Quiz Generator</h3>
+                    <p class="text-xs text-indigo-700 font-semibold">Buat Soal Irregular Verbs Otomatis</p>
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-4 border-t border-slate-800 mt-4">
-                <button onclick="closeAiGeneratorModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold">Batal</button>
-                <button id="btnAiGenerate" onclick="generateAiQuestions()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal Sekarang
+            <div class="space-y-4 text-xs md:text-sm font-bold">
+                <div>
+                    <label class="block text-slate-700 mb-1">Tingkat Kesulitan / Kelas:</label>
+                    <select id="ai-difficulty" class="w-full p-2.5 bg-white border-2 border-indigo-200 rounded-xl font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
+                        <option value="Kelas 3 SD (Dasar - Past Tense Verb 2)">Kelas 3 SD (Dasar - Past Tense Verb 2)</option>
+                        <option value="Kelas 4-5 SD (Menengah - Past Tense)">Kelas 4-5 SD (Menengah - Past Tense)</option>
+                        <option value="Tantangan Luar Biasa (Verb 2 & Verb 3)">Tantangan Luar Biasa (Verb 2 & Verb 3)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-slate-700 mb-1">Tema / Topik Khusus (Opsional):</label>
+                    <input id="ai-theme" type="text" placeholder="Contoh: Liburan, Aktivitas Rumah, Hewan, Sekolah..." class="w-full p-2.5 bg-white border-2 border-indigo-200 rounded-xl font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div id="ai-gen-status" class="hidden p-3 bg-indigo-50 text-indigo-900 rounded-xl border border-indigo-200 text-center font-bold animate-pulse">
+                    <i class="fa-solid fa-spinner fa-spin mr-2 text-indigo-600"></i> Gemini AI sedang membuat 10 soal baru...
+                </div>
+
+                <button id="btn-generate-ai" onclick="generateAiQuestions()" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-sm rounded-2xl shadow-lg border-b-4 border-indigo-800 active:translate-y-1 transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Buat Soal dengan Gemini AI</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <div id="aiTutorModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
-        <div class="bg-slate-900 border border-emerald-500/40 text-white w-full max-w-md rounded-2xl shadow-2xl p-5 sm:p-6 flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-3">
-                    <h2 id="aiTutorTitle" class="text-base sm:text-lg font-bold font-game text-emerald-400 flex items-center gap-2">
-                        🐸 Katak Guru Menjelaskan
-                    </h2>
-                    <button onclick="closeAiTutorModal()" class="text-slate-400 hover:text-white p-1 text-lg">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+    <!-- AI Coach Chat Modal (Tanya Gajah AI) -->
+    <div id="ai-coach-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel max-w-lg w-full h-[85vh] max-h-[600px] rounded-3xl p-4 md:p-6 text-slate-800 shadow-2xl border-4 border-teal-400 flex flex-col justify-between relative">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center pb-3 border-b-2 border-teal-100">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-amber-400 rounded-2xl flex items-center justify-center text-emerald-950 text-xl font-bold shadow">
+                        🐘
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-black text-emerald-950 leading-tight">Tanya Gajah Cerdas AI</h3>
+                        <p class="text-xs text-emerald-700 font-semibold">Tutor Bahasa Inggris Interaktif</p>
+                    </div>
                 </div>
-                <div id="aiTutorContent" class="py-2">
-                    <!-- Dynamic content injected here -->
+                <button onclick="closeAiCoachModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+            </div>
+
+            <!-- Chat Messages Log -->
+            <div id="ai-chat-log" class="flex-grow overflow-y-auto my-3 space-y-3 p-2 bg-emerald-50/60 rounded-2xl border border-emerald-200/80 text-xs md:text-sm">
+                <div class="flex items-start space-x-2">
+                    <span class="text-xl">🐘</span>
+                    <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow border border-emerald-200 text-slate-800 font-medium">
+                        Halo teman kecil! 🐘 Ada kata kerja bahasa Inggris yang bingung? Tanya Gajah Cerdas di sini ya!
+                    </div>
                 </div>
             </div>
-            <div class="flex justify-end pt-3 border-t border-slate-800 mt-3">
-                <button onclick="closeAiTutorModal()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Paham, Terima Kasih!</button>
+
+            <!-- Quick Suggestion Chips -->
+            <div class="flex space-x-1.5 overflow-x-auto pb-2 scrollbar-none">
+                <button onclick="sendQuickPrompt('Mengapa kata kerja bahasa Inggris bisa berubah?')" class="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-bold rounded-full whitespace-nowrap shadow-sm">
+                    💡 Kenapa Verb 2 berubah?
+                </button>
+                <button onclick="sendQuickPrompt('Beri contoh 3 kalimat pakai kata WENT')" class="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-bold rounded-full whitespace-nowrap shadow-sm">
+                    📝 Contoh kalimat 'went'
+                </button>
+            </div>
+
+            <!-- Input Bar -->
+            <div class="flex items-center space-x-2 pt-2 border-t border-teal-100">
+                <input id="ai-chat-input" type="text" placeholder="Ketik pertanyaanmu..." onkeypress="if(event.key === 'Enter') sendCoachChat()" class="flex-grow p-2.5 bg-white border-2 border-teal-200 rounded-2xl text-xs md:text-sm font-semibold focus:outline-none focus:border-teal-500">
+                <button onclick="sendCoachChat()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-2xl shadow border-b-2 border-emerald-800 active:translate-y-0.5 transition">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- WINNER / GAMEOVER MODAL -->
-    <div id="winnerModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
-        <div class="bg-gradient-to-b from-slate-900 to-emerald-950 border-2 border-amber-400 text-white w-full max-w-md rounded-3xl shadow-2xl p-6 text-center transform scale-90 transition-transform duration-300" id="winnerModalCard">
-            <div class="w-20 h-20 mx-auto mb-3 bg-gradient-to-tr from-amber-400 to-yellow-200 rounded-full flex items-center justify-center text-4xl shadow-xl animate-bounce">
-                🏆
+    <!-- Bottom Instruction Footer -->
+    <footer class="w-full bg-emerald-950/80 text-emerald-300 text-center py-2 text-xs font-medium border-t border-emerald-800/50">
+        <p>💡 <span class="text-amber-300 font-bold">Petunjuk:</span> Pilih daun dengan kata kerja (Verb 2) yang benar. Gajah akan menyemprotkan air segar saat jawabanmu benar!</p>
+    </footer>
+
+    <!-- Victory Modal Overlay -->
+    <div id="victory-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center shadow-2xl border-4 border-amber-400 relative transform transition-all scale-100 animate-bounce-short">
+            <div class="w-20 h-20 bg-amber-400 rounded-full flex items-center justify-center text-5xl mx-auto mb-3 shadow-lg border-2 border-white">
+                👑
             </div>
-            <h2 id="winnerTitle" class="text-2xl sm:text-3xl font-bold font-game text-amber-300 mb-1">Pemenang!</h2>
-            <p id="winnerSubtitle" class="text-slate-200 text-sm mb-6">Pemain 1 telah mencapai garis akhir melintasi kolam!</p>
-            
-            <div id="winnerStats" class="bg-slate-800/80 rounded-2xl p-4 mb-6 border border-slate-700 text-sm space-y-2">
-                <!-- Dynamic stats inserted here -->
+            <h2 id="victory-title" class="text-2xl md:text-3xl font-black text-emerald-900 tracking-wide">SELAMAT! PEMENANG!</h2>
+            <p id="victory-subtitle" class="text-slate-600 font-bold mt-1 text-sm md:text-base">Pemain 1 Berhasil Menyelesaikan Semua Soal!</p>
+
+            <div id="victory-stats" class="my-4 bg-emerald-50 rounded-2xl p-4 border border-emerald-200 text-left text-sm text-emerald-900 space-y-1">
+                <!-- Stats populated dynamically -->
             </div>
 
-            <button onclick="restartGame()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-green-400 hover:from-emerald-400 hover:to-green-300 text-slate-950 font-extrabold text-base rounded-2xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
-                <i class="fa-solid fa-rotate-right"></i> Main Lagi
-            </button>
+            <div class="flex space-x-3 mt-5">
+                <button onclick="resetGame()" class="flex-1 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black py-3 rounded-2xl shadow-lg border-b-4 border-amber-600 active:translate-y-1 text-base transition">
+                    <i class="fa-solid fa-play mr-2"></i> Main Lagi
+                </button>
+            </div>
         </div>
     </div>
 
     <script>
-        // Default Bank Soal Presets
-        const QUESTION_PRESETS = {
-            tata_surya: {
-                topicName: "Tata Surya & IPA (SMP)",
-                questions: [
-                    { q: "Planet terdekat dari Matahari dalam Tata Surya adalah...", options: ["Venus", "Merkurius", "Mars", "Bumi"], answer: 1 },
-                    { q: "Planet yang dijuluki 'Planet Merah' karena tingginya oksida besi di permukaannya adalah...", options: ["Jupiter", "Saturnus", "Mars", "Neptunus"], answer: 2 },
-                    { q: "Planet terbesar dalam sistem Tata Surya kita adalah...", options: ["Saturnus", "Uranus", "Jupiter", "Neptunus"], answer: 2 },
-                    { q: "Satelit alami yang mengelilingi planet Bumi bernama...", options: ["Titan", "Bulan", "Phobos", "Ganymede"], answer: 1 },
-                    { q: "Pusat dari tata surya kita adalah...", options: ["Bumi", "Matahari", "Jupiter", "Galaksi Bima Sakti"], answer: 1 },
-                    { q: "Planet yang memiliki cincin paling megah dan indah adalah...", options: ["Saturnus", "Uranus", "Mars", "Venus"], answer: 0 },
-                    { q: "Benda langit yang sering disebut bintang jatuh adalah...", options: ["Komet", "Meteoroid yang terbakar", "Asteroid", "Satelit"], answer: 1 },
-                    { q: "Proses perputaran Bumi pada porosnya sendiri disebut...", options: ["Revolusi", "Evolusi", "Rotasi", "Presesi"], answer: 2 }
-                ]
-            },
-            perkalian: {
-                topicName: "Perkalian & Pembagian (SD)",
-                questions: [
-                    { q: "Berapakah hasil dari 7 x 8 ?", options: ["54", "56", "64", "48"], answer: 1 },
-                    { q: "Berapakah hasil dari 9 x 6 ?", options: ["52", "45", "54", "63"], answer: 2 },
-                    { q: "Berapakah hasil pembagian 45 : 5 ?", options: ["8", "9", "7", "6"], answer: 1 },
-                    { q: "Berapakah hasil dari 12 x 4 ?", options: ["48", "44", "36", "52"], answer: 0 },
-                    { q: "Jika Ibu membagi 36 kue ke 4 piring sama rata, isi tiap piring adalah...", options: ["8 kue", "9 kue", "7 kue", "10 kue"], answer: 1 },
-                    { q: "Berapakah hasil dari 8 x 9 ?", options: ["72", "81", "64", "76"], answer: 0 },
-                    { q: "Berapakah hasil dari 64 : 8 ?", options: ["6", "7", "8", "9"], answer: 2 },
-                    { q: "Berapakah hasil dari 15 x 3 ?", options: ["35", "45", "50", "40"], answer: 1 }
-                ]
-            },
-            makhluk_hidup: {
-                topicName: "Ciri-Ciri Makhluk Hidup (SD)",
-                questions: [
-                    { q: "Tumbuhan hijau membuat makanannya sendiri melalui proses...", options: ["Respirasi", "Fotosintesis", "Adaptasi", "Oksidasi"], answer: 1 },
-                    { q: "Alat pernapasan utama pada ikan saat berada di dalam air adalah...", options: ["Paru-paru", "Insang", "Trakea", "Kulit"], answer: 1 },
-                    { q: "Kemampuan makhluk hidup menyesuaikan diri dengan lingkungannya disebut...", options: ["Adaptasi", "Populasi", "Habitat", "Evolusi"], answer: 0 },
-                    { q: "Tumbuhan Putri Malu menguncupkan daunnya saat disentuh. Ini membuktikan bahwa makhluk hidup...", options: ["Bernapas", "Bergerak", "Peka terhadap rangsang", "Tumbuh besar"], answer: 2 },
-                    { q: "Manusia dan mamalia bernapas menghirup gas...", options: ["Karbondioksida", "Oksigen", "Nitrogen", "Hidrogen"], answer: 1 },
-                    { q: "Cicak memutuskan ekornya untuk mengelabui musuh. Kemampuan ini disebut...", options: ["Mimikri", "Autotomi", "Hibernasi", "Ekolokasi"], answer: 1 }
-                ]
-            }
-        };
+        /* ===================================================================
+         * 1. QUESTION BANK (Irregular Verbs for 3rd Grade Elementary / SD)
+         * =================================================================== */
+        let QUESTION_BANK = [
+            { present: "GO", correct: "went", wrong: ["goed", "gone", "goes"], hint: "pergi" },
+            { present: "EAT", correct: "ate", wrong: ["eated", "eaten", "eats"], hint: "makan" },
+            { present: "SEE", correct: "saw", wrong: ["seed", "seen", "sees"], hint: "melihat" },
+            { present: "RUN", correct: "ran", wrong: ["runned", "running", "runs"], hint: "berlari" },
+            { present: "DRINK", correct: "drank", wrong: ["drinked", "drunk", "drinks"], hint: "minum" },
+            { present: "SWIM", correct: "swam", wrong: ["swimmed", "swum", "swims"], hint: "berenang" },
+            { present: "SLEEP", correct: "slept", wrong: ["sleeped", "sleeping", "sleeps"], hint: "tidur" },
+            { present: "BUY", correct: "bought", wrong: ["buyed", "buys", "boughted"], hint: "membeli" },
+            { present: "MAKE", correct: "made", wrong: ["maked", "makes", "making"], hint: "membuat" },
+            { present: "TAKE", correct: "took", wrong: ["taked", "taken", "takes"], hint: "mengambil" },
+            { present: "COME", correct: "came", wrong: ["comed", "comes", "coming"], hint: "datang" },
+            { present: "WRITE", correct: "wrote", wrong: ["writed", "written", "writes"], hint: "menulis" },
+            { present: "READ", correct: "read", wrong: ["readed", "reads", "reading"], hint: "membaca" },
+            { present: "SIT", correct: "sat", wrong: ["sitted", "sits", "sitting"], hint: "duduk" },
+            { present: "GIVE", correct: "gave", wrong: ["gived", "given", "gives"], hint: "memberi" },
+            { present: "SING", correct: "sang", wrong: ["singed", "sung", "sings"], hint: "menyanyi" },
+            { present: "FLY", correct: "flew", wrong: ["flyed", "flown", "flies"], hint: "terbang" },
+            { present: "DRAW", correct: "drew", wrong: ["drawed", "drawn", "draws"], hint: "menggambar" },
+            { present: "SAY", correct: "said", wrong: ["sayed", "says", "saying"], hint: "berkata" },
+            { present: "FIND", correct: "found", wrong: ["finded", "finds", "finding"], hint: "menemukan" },
+            { present: "THINK", correct: "thought", wrong: ["thinked", "thinks", "thank"], hint: "berpikir" }
+        ];
 
-        // Game Configuration State
-        let currentTopicKey = 'tata_surya';
-        let currentQuestions = [...QUESTION_PRESETS.tata_surya.questions];
-        let gameMode = 1; // 1 = Solo, 2 = Duel, 4 = Squad
-        let isAudioEnabled = true;
-        let isRainEnabled = true;
+        /* ===================================================================
+         * 2. GAME STATE MANAGEMENT
+         * =================================================================== */
+        let currentMode = 'solo'; // 'solo', 'duel', 'squad'
+        let audioEnabled = true;
+        const TARGET_SCORE = 10;
 
-        // Sound Synthesizer via Web Audio API (100% reliable, no external dependencies)
+        // Player Objects Array
+        let players = [];
+
+        // Color palettes for players
+        const PLAYER_CONFIGS = [
+            { id: 1, name: "Pemain 1", color: "from-blue-500 to-indigo-600", accent: "#3b82f6", badge: "bg-blue-500" },
+            { id: 2, name: "Pemain 2", color: "from-rose-500 to-pink-600", accent: "#f43f5e", badge: "bg-rose-500" },
+            { id: 3, name: "Pemain 3", color: "from-amber-500 to-orange-600", accent: "#f59e0b", badge: "bg-amber-500" },
+            { id: 4, name: "Pemain 4", color: "from-emerald-500 to-teal-600", accent: "#10b981", badge: "bg-emerald-500" }
+        ];
+
+        /* ===================================================================
+         * 3. SYNTHESIZED WEB AUDIO ENGINE (No External Files Required)
+         * =================================================================== */
         let audioCtx = null;
 
-        function initAudioContext() {
+        function initAudio() {
             if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
             }
             if (audioCtx.state === 'suspended') {
                 audioCtx.resume();
             }
         }
 
-        function playSound(type) {
-            if (!isAudioEnabled) return;
-            initAudioContext();
-            if (!audioCtx) return;
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const icon = document.getElementById('audio-icon');
+            const btn = document.getElementById('btn-audio');
+            if (audioEnabled) {
+                icon.className = "fa-solid fa-volume-high";
+                btn.classList.replace('bg-slate-700', 'bg-emerald-800');
+                playCorrectSFX();
+            } else {
+                icon.className = "fa-solid fa-volume-xmark";
+                btn.classList.replace('bg-emerald-800', 'bg-slate-700');
+            }
+        }
 
-            const now = audioCtx.currentTime;
-
-            if (type === 'jump') {
-                // Happy Jump Sound
+        // Sound 1: Water Spray / Correct Answer SFX
+        function playCorrectSFX() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
+                const now = audioCtx.currentTime;
+                // High cheerful chime
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(300, now);
-                osc.frequency.exponentialRampToValueAtTime(600, now + 0.15);
-                gain.gain.setValueAtTime(0.2, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.15);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.25); // C6
 
-            } else if (type === 'correct') {
-                // Victory Chime Sequence
-                [400, 500, 600, 800].forEach((freq, idx) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-                    gain.gain.setValueAtTime(0.2, now + idx * 0.08);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.2);
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(now + idx * 0.08);
-                    osc.stop(now + idx * 0.08 + 0.2);
-                });
-
-            } else if (type === 'splash') {
-                // Water Splash / Wrong Sound
-                const bufferSize = audioCtx.sampleRate * 0.3;
-                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-                const output = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) {
-                    output[i] = Math.random() * 2 - 1;
-                }
-                const whiteNoise = audioCtx.createBufferSource();
-                whiteNoise.buffer = buffer;
-
-                const filter = audioCtx.createBiquadFilter();
-                filter.type = 'lowpass';
-                filter.frequency.setValueAtTime(800, now);
-                filter.frequency.linearRampToValueAtTime(100, now + 0.3);
-
-                const gain = audioCtx.createGain();
                 gain.gain.setValueAtTime(0.3, now);
                 gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
 
-                whiteNoise.connect(filter);
-                filter.connect(gain);
+                osc.connect(gain);
                 gain.connect(audioCtx.destination);
-                whiteNoise.start(now);
-                whiteNoise.stop(now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+
+                // Water splash sound simulation (Filtered Noise)
+                const bufferSize = audioCtx.sampleRate * 0.2;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1200, now);
+                filter.frequency.linearRampToValueAtTime(400, now + 0.2);
+
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(0.2, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+
+                noise.connect(filter);
+                filter.connect(noiseGain);
+                noiseGain.connect(audioCtx.destination);
+
+                noise.start(now);
+            } catch (e) {
+                console.log("Audio error", e);
             }
         }
 
-        // BGM Synthesizer Loop
-        let bgmTimer = null;
-        const bgmNotes = [261.63, 329.63, 392.00, 523.25, 440.00, 349.23];
-        let bgmNoteIndex = 0;
-
-        function startBgm() {
-            if (bgmTimer) clearInterval(bgmTimer);
-            bgmTimer = setInterval(() => {
-                if (!isAudioEnabled) return;
-                initAudioContext();
-                if (!audioCtx) return;
-
+        // Sound 2: Funny Fall / Wrong Answer SFX (Slide whistle down + Thud)
+        function playWrongSFX() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
                 const now = audioCtx.currentTime;
+
+                // Descending pitch (whistle down)
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(bgmNotes[bgmNoteIndex], now);
-                gain.gain.setValueAtTime(0.03, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(120, now + 0.35);
+
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
 
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start(now);
-                osc.stop(now + 0.4);
+                osc.stop(now + 0.35);
 
-                bgmNoteIndex = (bgmNoteIndex + 1) % bgmNotes.length;
-            }, 600);
-        }
+                // Heavy Thud at landing
+                setTimeout(() => {
+                    if (!audioCtx) return;
+                    const thudTime = audioCtx.currentTime;
+                    const thudOsc = audioCtx.createOscillator();
+                    const thudGain = audioCtx.createGain();
+                    thudOsc.type = 'sine';
+                    thudOsc.frequency.setValueAtTime(140, thudTime);
+                    thudOsc.frequency.exponentialRampToValueAtTime(30, thudTime + 0.2);
 
-        function toggleAudio() {
-            isAudioEnabled = !isAudioEnabled;
-            const btn = document.getElementById('audioToggleBtn');
-            btn.innerHTML = isAudioEnabled ? 
-                '<i class="fa-solid fa-volume-high text-sm sm:text-base"></i>' : 
-                '<i class="fa-solid fa-volume-xmark text-sm sm:text-base text-rose-400"></i>';
-            if (isAudioEnabled) {
-                initAudioContext();
-                startBgm();
+                    thudGain.gain.setValueAtTime(0.5, thudTime);
+                    thudGain.gain.exponentialRampToValueAtTime(0.01, thudTime + 0.2);
+
+                    thudOsc.connect(thudGain);
+                    thudGain.connect(audioCtx.destination);
+                    thudOsc.start(thudTime);
+                    thudOsc.stop(thudTime + 0.2);
+                }, 280);
+
+            } catch (e) {
+                console.log("Audio error", e);
             }
         }
 
-        let playersState = [];
-        const TOTAL_STEPS_TO_WIN = 5; // Jump 5 times correctly to finish line
+        // Sound 3: Fanfare Victory SFX
+        function playVictorySFX() {
+            if (!audioEnabled) return;
+            initAudio();
+            try {
+                const now = audioCtx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C, E, G, C
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
 
-        const PLAYER_COLORS = [
-            { name: "Pemain 1 (Katak Hijau)", theme: "emerald", frogColor: "#22c55e", accent: "from-emerald-500 to-green-600" },
-            { name: "Pemain 2 (Katak Biru)", theme: "cyan", frogColor: "#06b6d4", accent: "from-cyan-500 to-blue-600" },
-            { name: "Pemain 3 (Katak Kuning)", theme: "amber", frogColor: "#eab308", accent: "from-amber-500 to-yellow-600" },
-            { name: "Pemain 4 (Katak Ungu)", theme: "purple", frogColor: "#a855f7", accent: "from-purple-500 to-indigo-600" }
-        ];
+                    gain.gain.setValueAtTime(0.3, now + idx * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4);
 
-        function setGameMode(mode) {
-            gameMode = mode;
-            [1, 2, 4].forEach(m => {
-                const btn = document.getElementById(`modeBtn${m}`);
-                const mobBtn = document.getElementById(`mobModeBtn${m}`);
-                const isActive = (m === mode);
-                
-                if (btn) {
-                    btn.className = isActive 
-                        ? 'px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 font-bold shadow'
-                        : 'px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-emerald-200 hover:text-white';
-                }
-                if (mobBtn) {
-                    mobBtn.className = isActive 
-                        ? 'py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs'
-                        : 'py-2 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs';
-                }
-            });
-            initGameEngine();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 0.4);
+                });
+            } catch (e) {
+                console.log("Audio error", e);
+            }
         }
 
-        function initGameEngine() {
-            const container = document.getElementById('gameContainer');
-            container.innerHTML = '';
-            playersState = [];
+        /* ===================================================================
+         * 4. UI CREATION & GAME SETUP
+         * =================================================================== */
+        function setGameMode(mode) {
+            currentMode = mode;
 
-            const shuffledDeck = [...currentQuestions].sort(() => Math.random() - 0.5);
+            // Update Header button styling
+            ['solo', 'duel', 'squad'].forEach(m => {
+                const btn = document.getElementById(`btn-mode-${m}`);
+                if (m === mode) {
+                    btn.className = "px-3 py-1 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 bg-amber-400 text-emerald-950 shadow";
+                } else {
+                    btn.className = "px-3 py-1 text-xs md:text-sm font-bold rounded-lg transition-all duration-200 text-emerald-200 hover:text-white";
+                }
+            });
 
-            for (let p = 0; p < gameMode; p++) {
-                const playerState = {
-                    id: p,
-                    name: PLAYER_COLORS[p].name,
-                    colorInfo: PLAYER_COLORS[p],
-                    stepProgress: 0,
-                    questionIndex: 0,
-                    questions: [...shuffledDeck].sort(() => Math.random() - 0.5),
+            resetGame();
+        }
+
+        function resetGame() {
+            document.getElementById('victory-modal').classList.add('hidden');
+            const arena = document.getElementById('game-arena');
+            arena.innerHTML = '';
+
+            let playerCount = 1;
+            if (currentMode === 'duel') playerCount = 2;
+            if (currentMode === 'squad') playerCount = 4;
+
+            // Configure Grid layout based on mode
+            if (currentMode === 'solo') {
+                arena.className = "w-full max-w-4xl grid grid-cols-1 gap-3 h-[75vh] min-h-[500px]";
+            } else if (currentMode === 'duel') {
+                arena.className = "w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-3 h-[75vh] min-h-[500px]";
+            } else {
+                arena.className = "w-full max-w-7xl grid grid-cols-2 md:grid-cols-4 gap-2 h-[75vh] min-h-[500px]";
+            }
+
+            players = [];
+
+            for (let i = 0; i < playerCount; i++) {
+                const config = PLAYER_CONFIGS[i];
+                const playerObj = {
+                    id: config.id,
+                    name: config.name,
+                    config: config,
                     score: 0,
-                    mistakes: 0,
-                    isLocked: false,
-                    finished: false
+                    streak: 0,
+                    wrongAttempts: 0,
+                    currentQuestion: null,
+                    options: [],
+                    isAnimating: false,
+                    state: 'idle', // 'idle', 'spraying', 'falling'
+                    animTimer: 0,
+                    particles: []
                 };
-                playersState.push(playerState);
 
-                // Build Lane DOM Element
-                const lane = document.createElement('div');
-                lane.id = `playerLane_${p}`;
-                lane.className = `relative flex-1 bg-gradient-to-b from-teal-950/70 via-pond-800/80 to-pond-900/95 border border-emerald-500/30 rounded-2xl flex flex-col justify-between overflow-hidden p-2 sm:p-4 shadow-2xl backdrop-blur-sm transition-all duration-300`;
+                players.push(playerObj);
 
-                lane.innerHTML = `
-                    <!-- Top Player Info Header -->
-                    <div class="relative z-10 bg-slate-900/80 rounded-xl p-2 sm:p-3 border border-slate-700/60 flex items-center justify-between shadow-md">
-                        <div class="flex items-center gap-2 overflow-hidden">
-                            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-slate-950 text-xs sm:text-sm shadow" style="background:${PLAYER_COLORS[p].frogColor}">
-                                P${p + 1}
-                            </span>
-                            <div class="truncate">
-                                <div class="text-xs sm:text-sm font-bold text-white truncate">${PLAYER_COLORS[p].name}</div>
-                                <div class="text-[10px] sm:text-xs text-emerald-300">Skor: <span id="pScore_${p}">0</span> | Langkah: <span id="pStep_${p}">0</span>/${TOTAL_STEPS_TO_WIN}</div>
-                            </div>
+                // Render Player Lane Element
+                const laneEl = document.createElement('div');
+                laneEl.id = `player-lane-${playerObj.id}`;
+                laneEl.className = "relative rounded-3xl overflow-hidden glass-panel flex flex-col justify-between border-2 border-emerald-300/40 shadow-xl transition-all";
+
+                laneEl.innerHTML = `
+                    <!-- Lane Header / Player Badge -->
+                    <div class="px-3 py-2 bg-gradient-to-r ${config.color} text-white flex justify-between items-center shadow-md z-10">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center font-black text-xs">${playerObj.id}</span>
+                            <span class="font-bold text-sm md:text-base tracking-wide">${config.name}</span>
                         </div>
-                        <!-- Progress Bar -->
-                        <div class="w-16 sm:w-24 bg-slate-800 rounded-full h-2 sm:h-2.5 overflow-hidden border border-slate-700">
-                            <div id="pBar_${p}" class="bg-gradient-to-r ${PLAYER_COLORS[p].accent} h-full w-0 transition-all duration-300"></div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs bg-black/20 px-2 py-0.5 rounded-full font-semibold">Skor: <strong id="score-${playerObj.id}" class="text-amber-300 text-sm">0</strong>/${TARGET_SCORE}</span>
                         </div>
                     </div>
 
-                    <!-- Middle Pond Visual Area with Floating Frog & Pads -->
-                    <div class="relative flex-1 my-2 rounded-xl border border-emerald-500/20 bg-gradient-to-b from-cyan-900/40 to-teal-950/60 overflow-hidden flex flex-col items-center justify-between p-3" id="pondArea_${p}">
+                    <!-- Question Prompt Overlay Banner -->
+                    <div class="px-3 py-2 bg-amber-100/90 border-b border-amber-200 text-center z-10 shadow-inner flex flex-col items-center">
+                        <div class="text-[10px] uppercase font-bold text-amber-800 tracking-wider">Ubah ke Past Tense (Verb 2):</div>
+                        <div id="question-${playerObj.id}" class="text-lg md:text-2xl font-black text-emerald-900 tracking-wider font-mono">
+                            LOADING...
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div id="hint-${playerObj.id}" class="text-xs text-amber-900 font-semibold italic">
+                                (...)
+                            </div>
+                            <button onclick="playAiSentenceAndTTS(${playerObj.id})" class="px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold rounded-full shadow transition flex items-center space-x-1" title="Dengarkan Suara AI & Contoh Kalimat">
+                                <i class="fa-solid fa-volume-high text-amber-300"></i>
+                                <span>AI Suara</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Animation Viewport -->
+                    <div class="relative flex-grow w-full overflow-hidden bg-gradient-to-b from-sky-300 via-emerald-100 to-emerald-300">
+                        <canvas id="canvas-${playerObj.id}" class="game-canvas absolute inset-0 w-full h-full"></canvas>
                         
-                        <!-- Question Card -->
-                        <div id="qCard_${p}" class="relative z-10 w-full bg-slate-900/90 border border-emerald-400/40 rounded-xl p-3 sm:p-4 text-center shadow-lg transition-all transform duration-300">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Pertanyaan</span>
-                                <div class="flex items-center gap-2">
-                                    <button id="ttsBtn_${p}" onclick="speakQuestionWithGeminiTTS(${p})" title="Bacakan Soal (Gemini Voice)" class="text-xs bg-emerald-950/80 hover:bg-emerald-800 border border-emerald-500/40 text-emerald-300 px-2 py-0.5 rounded-lg transition">
-                                        <i class="fa-solid fa-volume-high text-xs"></i>
-                                    </button>
-                                    <button onclick="explainQuestionWithGemini(${p})" title="Minta Penjelasan Katak Guru AI" class="text-xs bg-amber-950/80 hover:bg-amber-800 border border-amber-500/40 text-amber-300 px-2 py-0.5 rounded-lg transition flex items-center gap-1 font-semibold">
-                                        <i class="fa-solid fa-lightbulb text-amber-400"></i> AI
-                                    </button>
-                                </div>
-                            </div>
-                            <div id="qText_${p}" class="text-xs sm:text-sm md:text-base font-semibold text-white leading-relaxed">
-                                Memuat Pertanyaan...
+                        <div id="toast-${playerObj.id}" class="absolute top-4 left-1/2 -translate-x-1/2 pointer-events-none transition-all duration-300 opacity-0 transform -translate-y-2 z-20">
+                            <div id="toast-body-${playerObj.id}" class="px-4 py-1.5 rounded-full font-black text-xs md:text-sm shadow-xl border-2 flex items-center space-x-1">
                             </div>
                         </div>
-
-                        <!-- Interactive Frog & Lily Pad Platform -->
-                        <div class="relative w-full h-36 sm:h-44 flex items-center justify-center my-auto">
-                            <!-- Floating Pad Background Element -->
-                            <div class="absolute bottom-2 animate-float">
-                                <svg class="w-28 sm:w-36 h-12 sm:h-16 text-emerald-600/80 drop-shadow-lg" viewBox="0 0 100 40">
-                                    <ellipse cx="50" cy="20" rx="45" ry="15" fill="currentColor"/>
-                                    <path d="M 50 20 L 95 20 A 45 15 0 0 0 50 5 Z" fill="#047857"/>
-                                </svg>
-                            </div>
-
-                            <!-- Animated Frog Character SVG -->
-                            <div id="frog_${p}" class="relative z-10 transition-transform duration-300">
-                                <svg class="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-xl" viewBox="0 0 100 100">
-                                    <!-- Frog Eyes -->
-                                    <circle cx="30" cy="25" r="12" fill="${PLAYER_COLORS[p].frogColor}"/>
-                                    <circle cx="70" cy="25" r="12" fill="${PLAYER_COLORS[p].frogColor}"/>
-                                    <circle cx="30" cy="23" r="6" fill="#ffffff"/>
-                                    <circle cx="70" cy="23" r="6" fill="#ffffff"/>
-                                    <circle cx="30" cy="23" r="3" fill="#000000"/>
-                                    <circle cx="70" cy="23" r="3" fill="#000000"/>
-                                    <!-- Frog Body -->
-                                    <ellipse cx="50" cy="60" rx="38" ry="30" fill="${PLAYER_COLORS[p].frogColor}"/>
-                                    <!-- Frog Belly -->
-                                    <ellipse cx="50" cy="65" rx="24" ry="18" fill="#fef08a"/>
-                                    <!-- Cheeks -->
-                                    <circle cx="28" cy="52" r="5" fill="#f43f5e" opacity="0.6"/>
-                                    <circle cx="72" cy="52" r="5" fill="#f43f5e" opacity="0.6"/>
-                                    <!-- Happy Smile -->
-                                    <path d="M 38 58 Q 50 68 62 58" stroke="#064e3b" stroke-width="4" fill="none" stroke-linecap="round"/>
-                                    <!-- Legs -->
-                                    <path d="M 12 65 Q 5 85 25 85" stroke="${PLAYER_COLORS[p].frogColor}" stroke-width="8" fill="none" stroke-linecap="round"/>
-                                    <path d="M 88 65 Q 95 85 75 85" stroke="${PLAYER_COLORS[p].frogColor}" stroke-width="8" fill="none" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                        </div>
-
                     </div>
 
-                    <!-- Bottom Answers / Pad Choice Grid -->
-                    <div class="relative z-10 grid grid-cols-2 gap-2 mt-1" id="answersGrid_${p}">
-                        <!-- Answer choice buttons dynamically generated -->
+                    <!-- Interactive Choice Platform Leaf Buttons (4 Options) -->
+                    <div class="p-2 md:p-3 bg-emerald-900/90 z-10 border-t-2 border-emerald-500/50">
+                        <div id="options-grid-${playerObj.id}" class="grid grid-cols-2 gap-1.5 md:gap-2">
+                        </div>
                     </div>
                 `;
 
-                container.appendChild(lane);
-                renderQuestionForPlayer(p);
+                arena.appendChild(laneEl);
+
+                // Setup Question & Canvas Engine for this player
+                loadNextQuestion(playerObj);
+                initCanvasEngine(playerObj);
             }
         }
 
-        function renderQuestionForPlayer(playerIdx) {
-            const pState = playersState[playerIdx];
-            if (pState.finished) return;
 
-            const qData = pState.questions[pState.questionIndex % pState.questions.length];
-            const qTextEl = document.getElementById(`qText_${playerIdx}`);
-            const gridEl = document.getElementById(`answersGrid_${playerIdx}`);
+        /* ===================================================================
+         * 5. QUESTION MANAGEMENT & OPTION HANDLING
+         * =================================================================== */
+        function loadNextQuestion(player) {
+            if (!QUESTION_BANK || QUESTION_BANK.length === 0) return;
 
-            if (qTextEl) {
-                qTextEl.innerText = qData.q;
-            }
+            // Pick a random question from question bank
+            const qIndex = Math.floor(Math.random() * QUESTION_BANK.length);
+            player.currentQuestion = QUESTION_BANK[qIndex];
+
+            // Combine correct and wrong answers, then shuffle choices
+            const allChoices = [player.currentQuestion.correct, ...player.currentQuestion.wrong];
+            player.options = shuffleArray(allChoices);
+
+            // Update UI element texts
+            const qEl = document.getElementById(`question-${player.id}`);
+            const hEl = document.getElementById(`hint-${player.id}`);
+            const gridEl = document.getElementById(`options-grid-${player.id}`);
+
+            if (qEl) qEl.innerText = player.currentQuestion.present;
+            if (hEl) hEl.innerText = `(${player.currentQuestion.hint})`;
 
             if (gridEl) {
                 gridEl.innerHTML = '';
-                qData.options.forEach((optText, optIdx) => {
+                player.options.forEach(opt => {
                     const btn = document.createElement('button');
-                    btn.className = `group relative overflow-hidden bg-slate-800/90 hover:bg-emerald-700/80 active:scale-95 border border-emerald-500/40 rounded-xl p-2 sm:p-3 text-white text-xs sm:text-sm font-medium transition-all shadow-md flex items-center gap-2 justify-center text-center text-balance h-full hover:border-emerald-400`;
-                    btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-emerald-900/80 border border-emerald-500/40 flex items-center justify-center text-xs font-bold text-emerald-300 flex-shrink-0">${String.fromCharCode(65 + optIdx)}</span> <span class="flex-1 text-left">${optText}</span>`;
-                    btn.onclick = () => handleAnswerSubmit(playerIdx, optIdx, btn);
+                    btn.className = "btn-3d w-full py-2.5 px-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs md:text-sm rounded-xl border-b-4 border-emerald-800 transition flex items-center justify-center space-x-1 shadow-md active:translate-y-0.5";
+                    btn.innerHTML = `<span class="text-amber-300">🍃</span> <span>${opt}</span>`;
+                    btn.onclick = () => handleAnswer(player, opt, btn);
                     gridEl.appendChild(btn);
                 });
             }
         }
 
-        function handleAnswerSubmit(playerIdx, selectedOptIdx, btnEl) {
-            const pState = playersState[playerIdx];
-            if (pState.isLocked || pState.finished) return;
+        function shuffleArray(arr) {
+            const array = [...arr];
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
 
-            const qData = pState.questions[pState.questionIndex % pState.questions.length];
-            
-            if (selectedOptIdx === qData.answer) {
-                // Correct Answer
-                pState.isLocked = true;
-                pState.score += 100;
-                pState.stepProgress += 1;
-                
-                playSound('correct');
-                playSound('jump');
-                
-                btnEl.classList.remove('bg-slate-800/90', 'border-emerald-500/40');
-                btnEl.classList.add('bg-emerald-600', 'border-emerald-300', 'scale-105');
-                
-                const frog = document.getElementById(`frog_${playerIdx}`);
-                if (frog) {
-                    frog.classList.add('animate-jump');
-                    setTimeout(() => frog.classList.remove('animate-jump'), 600);
+        function handleAnswer(player, chosen, btn) {
+            if (player.isAnimating) return; // prevent spamming clicks during animation
+
+            const isCorrect = chosen === player.currentQuestion.correct;
+
+            if (isCorrect) {
+                player.score++;
+                player.streak++;
+                const scoreEl = document.getElementById(`score-${player.id}`);
+                if (scoreEl) scoreEl.innerText = player.score;
+
+                playCorrectSFX();
+
+                // Trigger Water Spray Trunk Animation State
+                player.state = 'spraying';
+                player.animTimer = 45;
+
+                // Spawn splash water particles
+                spawnWaterParticles(player);
+
+                showToast(player.id, "🎉 BENAR! +1 POIN 💦", "bg-emerald-500 text-white border-emerald-300");
+
+                if (player.score >= TARGET_SCORE) {
+                    setTimeout(() => triggerVictory(player), 800);
+                    return;
                 }
-                
-                document.getElementById(`pScore_${playerIdx}`).innerText = pState.score;
-                document.getElementById(`pStep_${playerIdx}`).innerText = pState.stepProgress;
-                const bar = document.getElementById(`pBar_${playerIdx}`);
-                if (bar) bar.style.width = `${(pState.stepProgress / TOTAL_STEPS_TO_WIN) * 100}%`;
-                
+
+                // Load next question after short animation delay
+                player.isAnimating = true;
                 setTimeout(() => {
-                    pState.isLocked = false;
-                    pState.questionIndex++;
-                    
-                    if (pState.stepProgress >= TOTAL_STEPS_TO_WIN) {
-                        pState.finished = true;
-                        checkWinCondition(playerIdx);
-                    } else {
-                        renderQuestionForPlayer(playerIdx);
-                    }
+                    player.state = 'idle';
+                    player.isAnimating = false;
+                    loadNextQuestion(player);
+                }, 700);
+
+            } else {
+                player.wrongAttempts++;
+                player.streak = 0;
+                playWrongSFX();
+
+                // Trigger Fall / Dizzy Tumble State
+                player.state = 'falling';
+                player.animTimer = 50;
+
+                showToast(player.id, "😅 OOPS! COBA LAGI! 🐘", "bg-amber-500 text-slate-900 border-amber-300");
+
+                player.isAnimating = true;
+                setTimeout(() => {
+                    player.state = 'idle';
+                    player.isAnimating = false;
                 }, 800);
-
-            } else {
-                // Wrong Answer
-                pState.isLocked = true;
-                pState.mistakes += 1;
-                playSound('splash');
-                
-                btnEl.classList.remove('bg-slate-800/90', 'border-emerald-500/40');
-                btnEl.classList.add('bg-rose-600', 'border-rose-300');
-                
-                const frog = document.getElementById(`frog_${playerIdx}`);
-                const pondArea = document.getElementById(`pondArea_${playerIdx}`);
-                
-                if (frog) {
-                    frog.classList.add('animate-sink');
-                }
-                
-                createSplashEffects(pondArea);
-                
-                setTimeout(() => {
-                    if (frog) {
-                        frog.classList.remove('animate-sink');
-                    }
-                    btnEl.classList.remove('bg-rose-600', 'border-rose-300');
-                    btnEl.classList.add('bg-slate-800/90', 'border-emerald-500/40');
-                    pState.isLocked = false;
-                }, 1000);
             }
         }
 
-        function createSplashEffects(container) {
-            if (!container) return;
-            const rect = container.getBoundingClientRect();
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2 + 20;
+        /* ===================================================================
+         * 6. TOAST NOTIFICATION HELPER
+         * =================================================================== */
+        function showToast(playerId, text, styleClasses) {
+            const toast = document.getElementById(`toast-${playerId}`);
+            const toastBody = document.getElementById(`toast-body-${playerId}`);
+            if (!toast || !toastBody) return;
 
-            const ripple = document.createElement('div');
-            ripple.className = 'ripple-effect';
-            ripple.style.left = `${centerX - 40}px`;
-            ripple.style.top = `${centerY - 40}px`;
-            ripple.style.width = '80px';
-            ripple.style.height = '80px';
-            container.appendChild(ripple);
+            toastBody.className = `px-4 py-1.5 rounded-full font-black text-xs md:text-sm shadow-xl border-2 flex items-center space-x-1 ${styleClasses}`;
+            toastBody.innerText = text;
 
-            for (let i = 0; i < 8; i++) {
-                const dot = document.createElement('div');
-                dot.className = 'splash-dot';
-                dot.style.left = `${centerX}px`;
-                dot.style.top = `${centerY}px`;
-                const angle = (i / 8) * Math.PI * 2;
-                const dist = 30 + Math.random() * 30;
-                const dx = Math.cos(angle) * dist;
-                const dy = Math.sin(angle) * dist - 20;
-                dot.style.setProperty('--dx', `${dx}px`);
-                dot.style.setProperty('--dy', `${dy}px`);
-                container.appendChild(dot);
-                setTimeout(() => dot.remove(), 600);
-            }
-            setTimeout(() => ripple.remove(), 800);
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 1200);
         }
 
-        function checkWinCondition(playerIdx) {
-            const winner = playersState[playerIdx];
-            const winnerModal = document.getElementById('winnerModal');
-            const winnerTitle = document.getElementById('winnerTitle');
-            const winnerSubtitle = document.getElementById('winnerSubtitle');
-            const winnerStats = document.getElementById('winnerStats');
-
-            winnerTitle.innerText = `🏆 ${winner.name} Menang!`;
-            winnerSubtitle.innerText = `Selamat! Katak berhasil melompati kolam hingga ke garis akhir!`;
-
-            winnerStats.innerHTML = `
-                <div class="flex justify-between border-b border-slate-700/60 pb-2">
-                    <span class="text-slate-400">Total Skor:</span>
-                    <span class="text-amber-400 font-bold">${winner.score} Poin</span>
-                </div>
-                <div class="flex justify-between border-b border-slate-700/60 py-2">
-                    <span class="text-slate-400">Total Langkah:</span>
-                    <span class="text-emerald-300 font-bold">${winner.stepProgress} Lompatan</span>
-                </div>
-                <div class="flex justify-between pt-2">
-                    <span class="text-slate-400">Kesalahan:</span>
-                    <span class="text-rose-400 font-bold">${winner.mistakes} Kali Tenggelam</span>
-                </div>
-            `;
-
-            winnerModal.classList.remove('opacity-0', 'pointer-events-none');
-        }
-
-        function restartGame() {
-            document.getElementById('winnerModal').classList.add('opacity-0', 'pointer-events-none');
-            initGameEngine();
-        }
-
-        function toggleFullScreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err => {
-                    console.log("Error attempting to enable fullscreen:", err.message);
+        /* ===================================================================
+         * 7. HTML5 CANVAS ANIMATION ENGINE (Elephant, Water Spray, Leaves)
+         * =================================================================== */
+        function spawnWaterParticles(player) {
+            player.particles = [];
+            for (let i = 0; i < 30; i++) {
+                player.particles.push({
+                    x: 0,
+                    y: 0,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: -Math.random() * 8 - 4,
+                    radius: Math.random() * 4 + 2,
+                    alpha: 1
                 });
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
+            }
+        }
+
+        function initCanvasEngine(player) {
+            const canvas = document.getElementById(`canvas-${player.id}`);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function resize() {
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            function render() {
+                if (!document.getElementById(`canvas-${player.id}`)) return;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                const w = canvas.width;
+                const h = canvas.height;
+
+                // Draw Sky and Backdrop
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+                skyGrad.addColorStop(0, '#bae6fd');
+                skyGrad.addColorStop(0.6, '#e0f2fe');
+                skyGrad.addColorStop(1, '#a7f3d0');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Water ripple surface
+                const waterY = h * 0.72;
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.ellipse(w / 2, waterY + 20, w * 0.45, 25, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Floating Water Lily Leaf
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath();
+                ctx.ellipse(w / 2, waterY + 10, w * 0.38, 18, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.ellipse(w / 2, waterY + 6, w * 0.35, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Save context for Elephant transforms
+                ctx.save();
+                const elephantX = w / 2;
+                const elephantY = waterY - 35;
+
+                ctx.translate(elephantX, elephantY);
+
+                // State based transforms (Falling roll or Idle gentle bobbing)
+                let rotation = 0;
+                let offsetY = Math.sin(Date.now() / 250) * 3;
+
+                if (player.state === 'falling') {
+                    const progress = (50 - player.animTimer) / 50;
+                    rotation = progress * Math.PI * 2;
+                    offsetY += Math.sin(progress * Math.PI) * 20;
+                    player.animTimer = Math.max(0, player.animTimer - 1);
+                } else if (player.state === 'spraying') {
+                    offsetY -= Math.sin((45 - player.animTimer) / 45 * Math.PI) * 10;
+                    player.animTimer = Math.max(0, player.animTimer - 1);
                 }
-            }
-        }
 
-        const GEMINI_API_KEY = ""; // Blank API key for environment auto-injection
+                ctx.rotate(rotation);
+                ctx.translate(0, offsetY);
 
-        async function callGeminiApi(payload, model = 'gemini-3-flash-preview') {
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-            let retries = 0;
-            let delay = 1000;
+                // Scale character to canvas view
+                const scale = Math.min(w, h) / 320;
+                ctx.scale(scale, scale);
 
-            while (retries <= 3) {
-                try {
-                    const response = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    if (!response.ok) throw new Error(`Status ${response.status}`);
-                    return await response.json();
-                } catch (err) {
-                    if (retries === 3) throw err;
-                    retries++;
-                    await new Promise(r => setTimeout(r, delay));
-                    delay *= 2;
-                }
-            }
-        }
+                // Elephant Body
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.arc(0, 0, 42, 0, Math.PI * 2);
+                ctx.fill();
 
-        function openConfigModal() {
-            const modal = document.getElementById('configModal');
-            const jsonArea = document.getElementById('customQuestionsJson');
-            if (jsonArea) {
-                jsonArea.value = JSON.stringify(currentQuestions, null, 2);
-            }
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-        }
+                // Ears
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.ellipse(-38, -10, 20, 28, -0.3, 0, Math.PI * 2);
+                ctx.ellipse(38, -10, 20, 28, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#f472b6';
+                ctx.beginPath();
+                ctx.ellipse(-38, -10, 12, 18, -0.3, 0, Math.PI * 2);
+                ctx.ellipse(38, -10, 12, 18, 0.3, 0, Math.PI * 2);
+                ctx.fill();
 
-        function closeConfigModal() {
-            document.getElementById('configModal').classList.add('opacity-0', 'pointer-events-none');
-        }
-
-        function loadPresetTopic(key) {
-            if (QUESTION_PRESETS[key]) {
-                currentTopicKey = key;
-                currentQuestions = [...QUESTION_PRESETS[key].questions];
-                document.getElementById('currentTopicLabel').innerText = `Materi: ${QUESTION_PRESETS[key].topicName}`;
-                const jsonArea = document.getElementById('customQuestionsJson');
-                if (jsonArea) {
-                    jsonArea.value = JSON.stringify(currentQuestions, null, 2);
-                }
-            }
-        }
-
-        function resetDefaultQuestions() {
-            loadPresetTopic('tata_surya');
-        }
-
-        function saveConfigAndRestart() {
-            const jsonArea = document.getElementById('customQuestionsJson');
-            try {
-                const parsed = JSON.parse(jsonArea.value);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    currentQuestions = parsed;
-                    closeConfigModal();
-                    initGameEngine();
+                // Eyes
+                if (player.state === 'falling') {
+                    // Dizzy X eyes
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(-8, -2); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(-8, -12); ctx.lineTo(-18, -2); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(8, -12); ctx.lineTo(18, -2); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(18, -12); ctx.lineTo(8, -2); ctx.stroke();
                 } else {
-                    alert('Format JSON harus berupa array berisi soal!');
+                    // Happy Eyes
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath(); ctx.arc(-14, -8, 5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(14, -8, 5, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath(); ctx.arc(-16, -10, 2, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(12, -10, 2, 0, Math.PI * 2); ctx.fill();
                 }
-            } catch (e) {
-                alert('Format JSON tidak valid! Silakan periksa kembali tanda koma dan kurung.');
-            }
-        }
 
-        function openAiGeneratorModal() {
-            document.getElementById('aiGeneratorModal').classList.remove('opacity-0', 'pointer-events-none');
-        }
+                // Cheeks
+                ctx.fillStyle = 'rgba(251, 113, 133, 0.6)';
+                ctx.beginPath(); ctx.arc(-22, 2, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(22, 2, 7, 0, Math.PI * 2); ctx.fill();
 
-        function closeAiGeneratorModal() {
-            document.getElementById('aiGeneratorModal').classList.add('opacity-0', 'pointer-events-none');
-        }
+                // Trunk
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 14;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, 5);
 
-        function closeAiTutorModal() {
-            document.getElementById('aiTutorModal').classList.add('opacity-0', 'pointer-events-none');
-        }
+                let trunkTipX = 0;
+                let trunkTipY = -45;
 
-        async function generateAiQuestions() {
-            const topic = document.getElementById('aiTopicInput').value.trim();
-            const grade = document.getElementById('aiGradeSelect').value;
-            const count = parseInt(document.getElementById('aiCountSelect').value) || 8;
-            const statusEl = document.getElementById('aiGenStatus');
-            const btn = document.getElementById('btnAiGenerate');
+                if (player.state === 'spraying') {
+                    ctx.quadraticCurveTo(5, -25, 0, -45);
+                    trunkTipX = 0;
+                    trunkTipY = -45;
+                } else {
+                    ctx.quadraticCurveTo(15, 25, 22, 10);
+                    trunkTipX = 22;
+                    trunkTipY = 10;
+                }
+                ctx.stroke();
 
-            if (!topic) {
-                alert('Silakan masukkan topik materi terlebih dahulu!');
-                return;
-            }
+                ctx.restore();
 
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
-            statusEl.innerText = "✨ Gemini AI sedang membuat soal kuis...";
-            statusEl.classList.remove('hidden');
+                // Render & update water spray particles
+                if (player.particles.length > 0) {
+                    player.particles.forEach((p) => {
+                        const particleOriginX = elephantX + trunkTipX * scale;
+                        const particleOriginY = elephantY + trunkTipY * scale + offsetY;
 
-            const promptText = `Buatkan ${count} soal pilihan ganda interaktif edukatif dalam Bahasa Indonesia tentang topik "${topic}" untuk target "${grade}".
-Setiap soal harus memiliki tepat 4 pilihan jawaban dan indeks jawaban yang benar (0 untuk pilihan pertama, 1 kedua, 2 ketiga, 3 keempat).`;
-
-            const payload = {
-                contents: [{ parts: [{ text: promptText }] }],
-                systemInstruction: {
-                    parts: [{ text: "Anda adalah pembuat media pembelajaran anak-anak yang profesional. Buat soal berkualitas dalam format JSON." }]
-                },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "ARRAY",
-                        items: {
-                            type: "OBJECT",
-                            properties: {
-                                "q": { "type": "STRING" },
-                                "options": {
-                                    "type": "ARRAY",
-                                    "items": { "type": "STRING" }
-                                },
-                                "answer": { "type": "INTEGER" }
-                            },
-                            "required": ["q", "options", "answer"]
+                        if (p.x === 0 && p.y === 0) {
+                            p.x = particleOriginX;
+                            p.y = particleOriginY;
                         }
-                    }
-                }
-            };
 
-            try {
-                const data = await callGeminiApi(payload, 'gemini-3-flash-preview');
-                const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!jsonText) throw new Error("Gagal menerima respon Gemini.");
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.25; // gravity
+                        p.alpha -= 0.02;
 
-                const generated = JSON.parse(jsonText);
-                if (Array.isArray(generated) && generated.length > 0) {
-                    currentQuestions = generated;
-                    document.getElementById('currentTopicLabel').innerText = `Materi (AI): ${topic}`;
-                    statusEl.innerText = `✅ Berhasil membuat ${generated.length} soal tentang "${topic}"!`;
-                    setTimeout(() => {
-                        closeAiGeneratorModal();
-                        initGameEngine();
-                    }, 1000);
+                        if (p.alpha > 0) {
+                            ctx.fillStyle = `rgba(56, 189, 248, ${Math.max(0, p.alpha)})`;
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    });
+                    player.particles = player.particles.filter(p => p.alpha > 0);
                 }
-            } catch (err) {
-                statusEl.innerText = "❌ Gagal: " + err.message;
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal Sekarang';
+
+                requestAnimationFrame(render);
             }
+
+            requestAnimationFrame(render);
         }
 
-        async function explainQuestionWithGemini(playerIdx) {
-            const pState = playersState[playerIdx];
-            const qData = pState.questions[pState.questionIndex % pState.questions.length];
-
-            const modal = document.getElementById('aiTutorModal');
-            const contentEl = document.getElementById('aiTutorContent');
-            const titleEl = document.getElementById('aiTutorTitle');
-
-            titleEl.innerText = `🐸 Katak Guru Menjelaskan (P${playerIdx + 1})`;
-            contentEl.innerHTML = `
-                <div class="flex items-center gap-3 justify-center py-6 text-emerald-300">
-                    <i class="fa-solid fa-spinner fa-spin text-xl"></i>
-                    <span class="text-xs font-medium">Meminta penjelasan Katak Guru AI...</span>
-                </div>
-            `;
-
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-
-            const promptText = `Soal: "${qData.q}"
-Pilihan: A. ${qData.options[0]}, B. ${qData.options[1]}, C. ${qData.options[2]}, D. ${qData.options[3]}
-Jawaban Benar: ${qData.options[qData.answer]}
-
-Jelaskan dalam 2-3 kalimat ringkas, ceria, dan mudah dipahami anak-anak mengapa jawaban tersebut benar. Sapa anak dengan "Ribbit! 🐸" di awal.`;
-
-            const payload = {
-                contents: [{ parts: [{ text: promptText }] }],
-                systemInstruction: {
-                    parts: [{ text: "Anda adalah Katak Guru yang ceria dan pintar menjelaskan konsep pelajaran dasar." }]
-                }
-            };
-
-            try {
-                const data = await callGeminiApi(payload, 'gemini-3-flash-preview');
-                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (text) {
-                    contentEl.innerHTML = `
-                        <div class="bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3.5 text-emerald-100 text-xs sm:text-sm leading-relaxed space-y-2">
-                            <p class="whitespace-pre-line">${text}</p>
-                            <div class="text-[11px] text-emerald-400/80 pt-2 border-t border-emerald-800/80">
-                                Jawaban Tepat: <span class="text-amber-300 font-bold">${qData.options[qData.answer]}</span>
-                            </div>
-                        </div>
-                    `;
-                }
-            } catch (err) {
-                contentEl.innerHTML = `<div class="text-rose-400 text-xs p-2">Gagal memuat penjelasan AI: ${err.message}</div>`;
-            }
-        }
-
-        function base64ToArrayBuffer(base64) {
-            const binaryString = window.atob(base64);
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
-            return bytes.buffer;
-        }
-
-        function pcmToWav(pcm16, sampleRate) {
+        /* ===================================================================
+         * STREAMING_CHUNK:Gemini API Integration Functions
+         * =================================================================== */
+        
+        // Helper to convert PCM16 audio array to WAV Blob for Web Audio API
+        function pcmToWav(pcm16, sampleRate = 24000) {
             const buffer = new ArrayBuffer(44 + pcm16.length * 2);
             const view = new DataView(buffer);
             const writeString = (v, offset, str) => {
                 for (let i = 0; i < str.length; i++) v.setUint8(offset + i, str.charCodeAt(i));
             };
-
             writeString(view, 0, 'RIFF');
             view.setUint32(4, 36 + pcm16.length * 2, true);
             writeString(view, 8, 'WAVE');
             writeString(view, 12, 'fmt ');
             view.setUint32(16, 16, true);
-            view.setUint16(20, 1, true);
-            view.setUint16(22, 1, true);
+            view.setUint16(20, 1, true); // PCM
+            view.setUint16(22, 1, true); // Mono
             view.setUint32(24, sampleRate, true);
             view.setUint32(28, sampleRate * 2, true);
             view.setUint16(32, 2, true);
@@ -1037,34 +911,71 @@ Jelaskan dalam 2-3 kalimat ringkas, ceria, dan mudah dipahami anak-anak mengapa 
             writeString(view, 36, 'data');
             view.setUint32(40, pcm16.length * 2, true);
 
-            let offset = 44;
-            for (let i = 0; i < pcm16.length; i++, offset += 2) {
-                view.setInt16(offset, pcm16[i], true);
+            for (let i = 0; i < pcm16.length; i++) {
+                view.setInt16(44 + i * 2, pcm16[i], true);
             }
             return new Blob([buffer], { type: 'audio/wav' });
         }
 
-        async function speakQuestionWithGeminiTTS(playerIdx) {
-            const pState = playersState[playerIdx];
-            const qData = pState.questions[pState.questionIndex % pState.questions.length];
-            const textToSpeak = `Pertanyaan: ${qData.q}. Pilihan jawaban: A, ${qData.options[0]}. B, ${qData.options[1]}. C, ${qData.options[2]}. D, ${qData.options[3]}.`;
-            
-            const btn = document.getElementById(`ttsBtn_${playerIdx}`);
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-amber-300"></i>';
+        // Generic Gemini Text API Call with Exponential Backoff
+        async function callGeminiText(prompt, systemInstruction = "", responseSchema = null) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             const payload = {
-                contents: [{ parts: [{ text: textToSpeak }] }],
+                contents: [{ parts: [{ text: prompt }] }]
+            };
+
+            if (systemInstruction) {
+                payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+
+            if (responseSchema) {
+                payload.generationConfig = {
+                    responseMimeType: "application/json",
+                    responseSchema: responseSchema
+                };
+            }
+
+            let retries = 0;
+            const maxRetries = 3;
+            let delay = 1000;
+
+            while (retries <= maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+                    const result = await response.json();
+                    return result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                } catch (err) {
+                    retries++;
+                    if (retries > maxRetries) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // Gemini TTS API Call
+        async function playGeminiTTS(text, voiceName = "Puck") {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `Say in a cheerful and friendly voice for elementary students: ${text}` }] }],
                 generationConfig: {
                     responseModalities: ["AUDIO"],
                     speechConfig: {
-                        voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } }
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } }
                     }
-                },
-                model: "gemini-2.5-flash-preview-tts"
+                }
             };
 
             try {
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${GEMINI_API_KEY}`;
                 const response = await fetch(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1073,93 +984,226 @@ Jelaskan dalam 2-3 kalimat ringkas, ceria, dan mudah dipahami anak-anak mengapa 
                 const result = await response.json();
                 const part = result?.candidates?.[0]?.content?.parts?.[0];
                 const audioData = part?.inlineData?.data;
-                const mimeType = part?.inlineData?.mimeType || "audio/L16;rate=24000";
+                const mimeType = part?.inlineData?.mimeType || "";
 
                 if (audioData) {
-                    let sampleRate = 24000;
-                    const match = mimeType.match(/rate=(\d+)/);
-                    if (match) sampleRate = parseInt(match[1], 10);
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
 
-                    const pcmBuffer = base64ToArrayBuffer(audioData);
-                    const pcm16 = new Int16Array(pcmBuffer);
+                    const binary = atob(audioData);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                    const pcm16 = new Int16Array(bytes.buffer);
                     const wavBlob = pcmToWav(pcm16, sampleRate);
-                    const audio = new Audio(URL.createObjectURL(wavBlob));
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    const audio = new Audio(audioUrl);
                     audio.play();
+                    return true;
+                }
+            } catch (e) {
+                console.warn("Gemini TTS fallback to Web Speech API", e);
+            }
+
+            // Web Speech API fallback
+            if ('speechSynthesis' in window) {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'en-US';
+                window.speechSynthesis.speak(utter);
+            }
+        }
+
+        /* Modals & AI Actions */
+        function openAiGenModal() {
+            document.getElementById('ai-gen-modal').classList.remove('hidden');
+        }
+        function closeAiGenModal() {
+            document.getElementById('ai-gen-modal').classList.add('hidden');
+        }
+
+        function openAiCoachModal() {
+            document.getElementById('ai-coach-modal').classList.remove('hidden');
+        }
+        function closeAiCoachModal() {
+            document.getElementById('ai-coach-modal').classList.add('hidden');
+        }
+
+        // Generate Custom Irregular Verbs Questions using Gemini API
+        async function generateAiQuestions() {
+            const diff = document.getElementById('ai-difficulty').value;
+            const theme = document.getElementById('ai-theme').value.trim();
+            const statusEl = document.getElementById('ai-gen-status');
+            const btnGen = document.getElementById('btn-generate-ai');
+
+            statusEl.classList.remove('hidden');
+            btnGen.disabled = true;
+
+            const prompt = `Buatkan 10 soal Irregular Verbs untuk anak SD dengan tingkat: "${diff}" dan tema: "${theme || 'Umum'}".
+Format berupa JSON array dari object yang memiliki property:
+- "present": kata kerja V1 (contoh: "GO")
+- "correct": kata kerja V2 bentuk benar (contoh: "went")
+- "wrong": array 3 pilihan salah (contoh: ["goed", "gone", "goes"])
+- "hint": terjemahan atau petunjuk ringkas bahasa Indonesia (contoh: "pergi")`;
+
+            const schema = {
+                type: "ARRAY",
+                items: {
+                    type: "OBJECT",
+                    properties: {
+                        "present": { type: "STRING" },
+                        "correct": { type: "STRING" },
+                        "wrong": { type: "ARRAY", items: { type: "STRING" } },
+                        "hint": { type: "STRING" }
+                    },
+                    required: ["present", "correct", "wrong", "hint"]
+                }
+            };
+
+            try {
+                const jsonText = await callGeminiText(prompt, "Kamu adalah pembuat kuis bahasa Inggris anak SD yang cermat dan ramah.", schema);
+                const newQuestions = JSON.parse(jsonText);
+
+                if (Array.isArray(newQuestions) && newQuestions.length > 0) {
+                    QUESTION_BANK = newQuestions;
+                    document.getElementById('topic-badge').innerText = "AI Generated";
+                    document.getElementById('topic-title').innerText = `Tema: ${theme || diff}`;
+                    showToast(1, "✨ 10 Soal AI Baru Berhasil Dibuat!", "bg-purple-500 text-white border-purple-200");
+                    closeAiGenModal();
+                    resetGame();
                 }
             } catch (err) {
-                console.error("TTS error:", err);
+                alert("Gagal membuat soal dengan Gemini AI. Coba beberapa saat lagi.");
+                console.error(err);
             } finally {
-                if (btn) btn.innerHTML = '<i class="fa-solid fa-volume-high text-xs"></i>';
+                statusEl.classList.add('hidden');
+                btnGen.disabled = false;
             }
         }
 
-        const canvas = document.getElementById('bgCanvas');
-        const ctx = canvas.getContext('2d');
-        let raindrops = [];
+        // Play English Audio and Example Sentence via Gemini TTS
+        async function playAiSentenceAndTTS(playerId) {
+            const player = players.find(p => p.id === playerId);
+            if (!player || !player.currentQuestion) return;
 
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            initRain();
+            const q = player.currentQuestion;
+            showToast(playerId, "🔊 Memutar Suara AI...", "bg-indigo-500 text-white border-indigo-200");
+
+            const textToSpeak = `${q.present}. Past tense is ${q.correct}.`;
+            await playGeminiTTS(textToSpeak);
         }
 
-        function initRain() {
-            raindrops = [];
-            const count = Math.floor(window.innerWidth / 15);
-            for (let i = 0; i < count; i++) {
-                raindrops.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height,
-                    length: 10 + Math.random() * 20,
-                    speed: 4 + Math.random() * 6,
-                    opacity: 0.1 + Math.random() * 0.3
+        // Chatbot Tutor (Tanya Gajah AI)
+        async function sendCoachChat() {
+            const inputEl = document.getElementById('ai-chat-input');
+            const chatLog = document.getElementById('ai-chat-log');
+            const text = inputEl.value.trim();
+
+            if (!text) return;
+
+            // Append User Message
+            chatLog.innerHTML += `
+                <div class="flex items-start justify-end space-x-2">
+                    <div class="bg-emerald-600 text-white p-2.5 rounded-2xl rounded-tr-none shadow font-medium">
+                        ${text}
+                    </div>
+                    <span class="text-xl">🧑‍🎓</span>
+                </div>
+            `;
+            inputEl.value = '';
+            chatLog.scrollTop = chatLog.scrollHeight;
+
+            // Loading indicator
+            const loadingId = 'loading-' + Date.now();
+            chatLog.innerHTML += `
+                <div id="${loadingId}" class="flex items-start space-x-2">
+                    <span class="text-xl">🐘</span>
+                    <div class="bg-white p-2.5 rounded-2xl rounded-tl-none shadow border border-emerald-200 text-slate-500 font-medium italic animate-pulse">
+                        Gajah Cerdas sedang berpikir...
+                    </div>
+                </div>
+            `;
+            chatLog.scrollTop = chatLog.scrollHeight;
+
+            const systemPrompt = "Kamu adalah Gajah Cerdas, maskot gajah yang sangat ramah, penyabar, dan lucu untuk anak kelas 3 SD. Tugasmu menjelaskan materi Irregular Verbs bahasa Inggris dengan kalimat singkat, mudah dipahami, bertema petualangan hutan, dan banyak emoji menyenangkan.";
+
+            try {
+                const aiReply = await callGeminiText(text, systemPrompt);
+                document.getElementById(loadingId)?.remove();
+
+                chatLog.innerHTML += `
+                    <div class="flex items-start space-x-2">
+                        <span class="text-xl">🐘</span>
+                        <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow border border-emerald-200 text-slate-800 font-medium">
+                            ${aiReply}
+                        </div>
+                    </div>
+                `;
+                chatLog.scrollTop = chatLog.scrollHeight;
+            } catch (err) {
+                document.getElementById(loadingId)?.remove();
+                chatLog.innerHTML += `
+                    <div class="flex items-start space-x-2">
+                        <span class="text-xl">🐘</span>
+                        <div class="bg-red-50 p-3 rounded-2xl rounded-tl-none shadow border border-red-200 text-red-800 font-medium">
+                            Aduh, koneksi Gajah terputus sebentar. Coba tanya lagi ya! 🐘
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function sendQuickPrompt(promptText) {
+            document.getElementById('ai-chat-input').value = promptText;
+            sendCoachChat();
+        }
+
+        /* ===================================================================
+         * 8. VICTORY HANDLER & FULLSCREEN TOGGLE
+         * =================================================================== */
+        function triggerVictory(winnerPlayer) {
+            playVictorySFX();
+
+            const modal = document.getElementById('victory-modal');
+            const title = document.getElementById('victory-title');
+            const subtitle = document.getElementById('victory-subtitle');
+            const stats = document.getElementById('victory-stats');
+
+            title.innerText = `🎉 ${winnerPlayer.name.toUpperCase()} MENANG!`;
+            subtitle.innerText = `Berhasil mencapai ${TARGET_SCORE} Poin Irregular Verbs!`;
+
+            stats.innerHTML = `
+                <div class="flex justify-between font-semibold">
+                    <span>🏆 Total Skor:</span>
+                    <span class="text-emerald-700 font-bold">${winnerPlayer.score} Poin</span>
+                </div>
+                <div class="flex justify-between font-semibold">
+                    <span>⚡ Kesalahan:</span>
+                    <span class="text-amber-700 font-bold">${winnerPlayer.wrongAttempts}x</span>
+                </div>
+                <div class="flex justify-between font-semibold">
+                    <span>📚 Mode Game:</span>
+                    <span class="text-indigo-700 font-bold capitalize">${currentMode}</span>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        // Toggle Full Screen Mode
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
                 });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
             }
         }
 
-        function toggleRainEffect() {
-            isRainEnabled = !isRainEnabled;
-            const btn = document.getElementById('rainToggleBtn');
-            btn.innerHTML = isRainEnabled ? 
-                '<i class="fa-solid fa-cloud-rain text-sm sm:text-base"></i>' : 
-                '<i class="fa-solid fa-sun text-sm sm:text-base text-amber-300"></i>';
-        }
-
-        function animateCanvas() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (isRainEnabled) {
-                ctx.strokeStyle = '#a5f3fc';
-                ctx.lineWidth = 1.5;
-
-                raindrops.forEach(drop => {
-                    ctx.beginPath();
-                    ctx.globalAlpha = drop.opacity;
-                    ctx.moveTo(drop.x, drop.y);
-                    ctx.lineTo(drop.x - drop.length * 0.2, drop.y + drop.length);
-                    ctx.stroke();
-
-                    drop.y += drop.speed;
-                    drop.x -= drop.speed * 0.2;
-
-                    if (drop.y > canvas.height) {
-                        drop.y = -20;
-                        drop.x = Math.random() * canvas.width;
-                    }
-                });
-                ctx.globalAlpha = 1.0;
-            }
-
-            requestAnimationFrame(animateCanvas);
-        }
-
-        window.addEventListener('resize', resizeCanvas);
-
+        // Initialize Default Game on Page Load
         window.onload = function() {
-            resizeCanvas();
-            animateCanvas();
-            initGameEngine();
-            startBgm();
+            setGameMode('solo');
         };
     </script>
 </body>
